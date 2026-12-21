@@ -28,9 +28,9 @@ registerRoute(
   })
 );
 
-// Images - Cache First
+// Cache local images only. The browser loads remote covers directly.
 registerRoute(
-  /\.(?:png|jpg|jpeg|svg|gif|webp)$/,
+  ({ sameOrigin, url }) => sameOrigin && /\.(?:png|jpg|jpeg|svg|gif|webp)$/.test(url.href),
   new CacheFirst({
     cacheName: 'image-cache',
     plugins: [
@@ -38,12 +38,6 @@ registerRoute(
       new ExpirationPlugin({ maxEntries: 200, maxAgeSeconds: 2592000 }),
     ],
   })
-);
-
-// Fetch current covers from the provider. The API caches release metadata separately.
-registerRoute(
-  /^https:\/\/(i\.discogs\.com|img\.discogs\.com)\//i,
-  new NetworkOnly({ fetchOptions: { cache: 'no-store' } })
 );
 
 // JS/CSS - Stale While Revalidate
