@@ -12,6 +12,7 @@ use App\Entity\User;
 use App\Repository\CollectionSpaceRepository;
 use App\Repository\VinylRepository;
 use App\Service\CollectionSpaceService;
+use App\Service\DeezerService;
 use JsonException;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -120,7 +121,7 @@ final class CollectionSpaceController extends AbstractController
     }
 
     #[Route('/{id}/vinyls', name: 'api_spaces_vinyls', methods: ['GET'], requirements: ['id' => '\d+'])]
-    public function getVinyls(int $id, #[CurrentUser] User $user): JsonResponse
+    public function getVinyls(int $id, #[CurrentUser] User $user, DeezerService $deezerService): JsonResponse
     {
         $space = $this->spaceRepository->findOneByIdAndUser($id, $user);
 
@@ -131,8 +132,10 @@ final class CollectionSpaceController extends AbstractController
         $vinyls = $space->getVinyls()->toArray();
         usort($vinyls, static fn ($a, $b) => ($a->getPositionInSpace() ?? 0) - ($b->getPositionInSpace() ?? 0));
 
+        $includeDeezerTrackId = $deezerService->isAudioEnabled();
+
         return $this->json(array_map(
-            static fn ($vinyl) => VinylResponse::fromEntity($vinyl),
+            static fn ($vinyl) => VinylResponse::fromEntity($vinyl, includeDeezerTrackId: $includeDeezerTrackId),
             $vinyls,
         ));
     }

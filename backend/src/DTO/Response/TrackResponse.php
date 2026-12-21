@@ -19,7 +19,7 @@ final class TrackResponse implements JsonSerializable
     ) {
     }
 
-    public static function fromEntity(Track $track, bool $includeDeezer = false): self
+    public static function fromEntity(Track $track, bool $includeDeezer = false, bool $includeDeezerTrackId = false): self
     {
         return new self(
             id: $track->getId(),
@@ -27,7 +27,7 @@ final class TrackResponse implements JsonSerializable
             title: $track->getTitle(),
             duration: $track->getDuration(),
             deezerPreviewUrl: $includeDeezer ? $track->getDeezerPreviewUrl() : null,
-            deezerTrackId: $includeDeezer ? $track->getDeezerTrackId() : null,
+            deezerTrackId: $includeDeezer || $includeDeezerTrackId ? $track->getDeezerTrackId() : null,
         );
     }
 

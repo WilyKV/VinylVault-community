@@ -10,6 +10,7 @@ use App\DTO\Request\UpdateVinylRequest;
 use App\DTO\Response\PaginatedResponse;
 use App\DTO\Response\VinylResponse;
 use App\Entity\User;
+use App\Entity\Vinyl;
 use App\Enum\RecordStatus;
 use App\Repository\VinylRepository;
 use App\Service\AuditService;
@@ -70,7 +71,7 @@ final class VinylController extends AbstractController
             \count($paginator),
             $page,
             $limit,
-            static fn ($vinyl) => VinylResponse::fromEntity($vinyl),
+            fn (Vinyl $vinyl) => $this->vinylResponse($vinyl),
         );
 
         return $this->json($response);
@@ -85,7 +86,7 @@ final class VinylController extends AbstractController
             return $this->json(['error' => 'not_found', 'message' => 'Vinyl not found'], Response::HTTP_NOT_FOUND);
         }
 
-        return $this->json(VinylResponse::fromEntity($vinyl));
+        return $this->json($this->vinylResponse($vinyl));
     }
 
     #[Route('', name: 'api_vinyls_create', methods: ['POST'])]
@@ -114,7 +115,7 @@ final class VinylController extends AbstractController
                     'message' => $duplicateResult['inCollection']
                         ? 'Ce vinyle est déjà dans ta collection.'
                         : 'Ce vinyle est déjà dans ta liste de souhaits.',
-                    'vinyl' => VinylResponse::fromEntity($duplicateResult['vinyl']),
+                    'vinyl' => $this->vinylResponse($duplicateResult['vinyl']),
                 ], Response::HTTP_CONFLICT);
             }
         }
@@ -162,7 +163,7 @@ final class VinylController extends AbstractController
             'status' => $vinyl->getStatus()->value,
         ]);
 
-        return $this->json(VinylResponse::fromEntity($vinyl), Response::HTTP_CREATED);
+        return $this->json($this->vinylResponse($vinyl), Response::HTTP_CREATED);
     }
 
     #[Route('/{id}', name: 'api_vinyls_update', methods: ['PUT'], requirements: ['id' => '\d+'])]
@@ -179,7 +180,7 @@ final class VinylController extends AbstractController
 
         $vinyl = $this->vinylService->updateVinyl($vinyl, $request);
 
-        return $this->json(VinylResponse::fromEntity($vinyl));
+        return $this->json($this->vinylResponse($vinyl));
     }
 
     #[Route('/{id}', name: 'api_vinyls_delete', methods: ['DELETE'], requirements: ['id' => '\d+'])]
@@ -260,7 +261,7 @@ final class VinylController extends AbstractController
             'new_status' => $vinyl->getStatus()->value,
         ]);
 
-        return $this->json(VinylResponse::fromEntity($vinyl));
+        return $this->json($this->vinylResponse($vinyl));
     }
 
     #[Route('/{id}/move', name: 'api_vinyls_move', methods: ['PATCH'], requirements: ['id' => '\d+'])]
@@ -278,7 +279,7 @@ final class VinylController extends AbstractController
         try {
             $vinyl = $this->spaceService->moveVinyl($vinyl, $request, $user);
 
-            return $this->json(VinylResponse::fromEntity($vinyl));
+            return $this->json($this->vinylResponse($vinyl));
         } catch (InvalidArgumentException $e) {
             return $this->json(['error' => 'invalid_request', 'message' => $e->getMessage()], Response::HTTP_BAD_REQUEST);
         }
@@ -327,7 +328,7 @@ final class VinylController extends AbstractController
         return $this->json([
             'inCollection' => $result['inCollection'],
             'inWishlist' => $result['inWishlist'],
-            'vinyl' => null !== $result['vinyl'] ? VinylResponse::fromEntity($result['vinyl']) : null,
+            'vinyl' => null !== $result['vinyl'] ? $this->vinylResponse($result['vinyl']) : null,
         ]);
     }
 
@@ -408,5 +409,10 @@ final class VinylController extends AbstractController
             'trackId' => false === $trackId ? null : $trackId,
             'previewUrl' => $preview['previewUrl'],
         ], headers: ['Cache-Control' => 'private, no-store']);
+    }
+
+    private function vinylResponse(Vinyl $vinyl): VinylResponse
+    {
+        return VinylResponse::fromEntity($vinyl, includeDeezerTrackId: $this->deezerService->isAudioEnabled());
     }
 }

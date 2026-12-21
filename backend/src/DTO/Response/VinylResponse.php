@@ -37,7 +37,7 @@ final class VinylResponse implements JsonSerializable
     ) {
     }
 
-    public static function fromEntity(Vinyl $vinyl, bool $includeDeezer = false): self
+    public static function fromEntity(Vinyl $vinyl, bool $includeDeezer = false, bool $includeDeezerTrackId = false): self
     {
         // Handle space/barcode/color/listenUrl gracefully (may not exist if migration not run)
         $spaceId = null;
@@ -74,7 +74,7 @@ final class VinylResponse implements JsonSerializable
             rating: $vinyl->getRating(),
             addedDate: $vinyl->getAddedDate()->format(DateTimeInterface::ATOM),
             tracks: array_map(
-                static fn ($track) => TrackResponse::fromEntity($track, $includeDeezer),
+                static fn ($track) => TrackResponse::fromEntity($track, $includeDeezer, $includeDeezerTrackId),
                 $vinyl->getTracks()->toArray(),
             ),
             spaceId: $spaceId,

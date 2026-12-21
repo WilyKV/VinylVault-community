@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional\Api;
 
+use App\Entity\Track;
 use App\Entity\User;
 use App\Entity\Vinyl;
 use App\Enum\RecordStatus;
+use App\Service\DeezerService;
 use Doctrine\ORM\EntityManagerInterface;
 use Lexik\Bundle\JWTAuthenticationBundle\Services\JWTTokenManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -90,6 +92,31 @@ class VinylControllerTest extends WebTestCase
 
         $this->assertCount(2, $response['data']);
         $this->assertSame(2, $response['meta']['totalItems']);
+    }
+
+    public function testMemberCollectionReturnsTheStoredDeezerIdWithoutTheOldMediaUrl(): void
+    {
+        $deezer = $this->createMock(DeezerService::class);
+        $deezer->method('isAudioEnabled')->willReturn(true);
+        static::getContainer()->set(DeezerService::class, $deezer);
+
+        $vinyl = $this->createVinyl('Discovery', 'Daft Punk');
+        $vinyl->addTrack((new Track())
+            ->setPosition('A1')
+            ->setTitle('One More Time')
+            ->setDeezerTrackId(3135556)
+            ->setDeezerPreviewUrl('https://cdnt-preview.dzcdn.net/example.mp3'));
+        $this->entityManager->flush();
+
+        $this->client->request('GET', '/api/vinyls', [], [], [
+            'HTTP_AUTHORIZATION' => 'Bearer '.$this->jwtToken,
+        ]);
+
+        $this->assertResponseIsSuccessful();
+        $response = json_decode($this->client->getResponse()->getContent(), true);
+        $track = $response['data'][0]['tracks'][0];
+        $this->assertSame(3135556, $track['deezerTrackId']);
+        $this->assertNull($track['deezerPreviewUrl']);
     }
 
     public function testListVinylsFiltersByStatus(): void
