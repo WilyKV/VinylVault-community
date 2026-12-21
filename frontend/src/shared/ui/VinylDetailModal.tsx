@@ -6,6 +6,7 @@ import { RecordStatus, VinylCondition, ConditionLabels } from '@/shared/types/vi
 import { useDiscogsPrices } from '@/shared/hooks/useDiscogsPrices';
 import { DiscogsCredit } from '@/shared/ui/DiscogsCredit';
 import { DeezerLink } from '@/shared/ui/DeezerLink';
+import { DeezerPreviewPlayer } from '@/shared/ui/DeezerPreviewPlayer';
 import { generateStoreLinks, getYouTubeVideoId } from '@/shared/utils/storeUrls';
 import type { DiscogsRelease, DiscogsVideo } from '@/shared/types/discogs';
 import MaintenanceJournal from '@/shared/ui/MaintenanceJournal';
@@ -430,15 +431,12 @@ export function VinylDetailModal({ isOpen, onClose, vinyl, onSave, onDelete, onT
 
             {/* Tab Content: Details */}
             {activeTab === 'details' && (<>
-            {tracks.length > 0 && (
-              <VinylTracklist
-                key={vinyl.id}
-                tracklist={tracks.map(t => ({ position: t.position || '', title: t.title, duration: t.duration || '' }))}
-                previewArtist={readOnly ? undefined : vinyl.artist}
-              />
+            {tracks.length > 0 && !readOnly ? (
+              <DeezerPreviewPlayer key={vinyl.id} tracks={tracks} coverUrl={vinyl.coverUrl} artist={vinyl.artist} />
+            ) : (
+              <DeezerLink artist={vinyl.artist} title={vinyl.title} />
             )}
-            <DeezerLink artist={vinyl.artist} title={vinyl.title} />
-            {isLoadingDiscogs ? (
+            {(!tracks.length || readOnly) && (isLoadingDiscogs ? (
               <div className="bg-slate-700/50 rounded-xl p-4 flex items-center justify-center">
                 <Loader2 className="w-5 h-5 animate-spin text-amber-500 mr-2" />
                 <span className="text-slate-400">Chargement des données Discogs...</span>
@@ -464,6 +462,12 @@ export function VinylDetailModal({ isOpen, onClose, vinyl, onSave, onDelete, onT
                 Rechercher sur Spotify
                 <ExternalLink className="w-4 h-4" />
               </a>
+            ))}
+            {tracks.length > 0 && (
+              <VinylTracklist
+                key={vinyl.id}
+                tracklist={tracks.map(t => ({ position: t.position || '', title: t.title, duration: t.duration || '' }))}
+              />
             )}
 
             {/* Condition & Notes (Editing) */}
@@ -664,56 +668,10 @@ function AudioPlayerSection({ videos, coverUrl, currentVideoIndex, onPlay, onSto
 
 interface VinylTracklistProps {
   tracklist: Array<{ position: string; title: string; duration: string }>;
-  previewArtist?: string;
 }
 
-export function VinylTracklist({ tracklist, previewArtist }: VinylTracklistProps) {
-  const [isOpen, setIsOpen] = useState(Boolean(previewArtist));
-  const [preview, setPreview] = useState<{ title: string; trackId?: number; loading: boolean }>();
-  const previewRequest = useRef<AbortController | null>(null);
-
-  useEffect(() => () => previewRequest.current?.abort(), []);
-
-  const closePreview = () => {
-    previewRequest.current?.abort();
-    setPreview(undefined);
-  };
-
-  const loadPreview = async (title: string) => {
-    if (!previewArtist) return;
-    previewRequest.current?.abort();
-    const request = new AbortController();
-    previewRequest.current = request;
-    setPreview({ title, loading: true });
-
-    try {
-      const { data } = await apiClient.get<{ trackId: number | null }>('/api/vinyls/deezer-track', {
-        signal: request.signal,
-        params: { artist: previewArtist, title },
-      });
-      if (request.signal.aborted) return;
-      const { trackId } = data;
-      setPreview({
-        title,
-        trackId: trackId && Number.isSafeInteger(trackId) && trackId > 0 ? trackId : undefined,
-        loading: false,
-      });
-    } catch {
-      if (!request.signal.aborted) setPreview({ title, loading: false });
-    }
-  };
-
-  const previewButton = (title: string) => previewArtist && (
-    <button
-      type="button"
-      onClick={() => void loadPreview(title)}
-      aria-label={`Écouter 30 secondes de ${title} sur Deezer`}
-      className="inline-flex min-h-8 shrink-0 items-center gap-1 rounded-md bg-purple-900/30 px-2 text-xs font-medium text-purple-200 hover:bg-purple-900/60 focus-visible:outline focus-visible:outline-purple-300"
-    >
-      <Play className="size-3.5" aria-hidden="true" />
-      30 s
-    </button>
-  );
+export function VinylTracklist({ tracklist }: VinylTracklistProps) {
+  const [isOpen, setIsOpen] = useState(false);
 
   const groupedTracks = useMemo(() => {
     const groups: Record<string, Array<{ position: string; title: string; duration: string }>> = {};
@@ -748,17 +706,14 @@ export function VinylTracklist({ tracklist, previewArtist }: VinylTracklistProps
       <button
         type="button"
         aria-expanded={isOpen}
-        onClick={() => {
-          if (isOpen) closePreview();
-          setIsOpen(!isOpen);
-        }}
+        onClick={() => setIsOpen(!isOpen)}
         className="w-full flex items-center justify-between p-3 hover:bg-slate-700/30 transition-colors"
       >
         <div className="flex items-center gap-2">
           <div className="w-5 h-5 rounded-full bg-gradient-to-br from-slate-600 to-slate-800 border-2 border-slate-500 flex items-center justify-center">
             <div className="w-1.5 h-1.5 rounded-full bg-amber-500" />
           </div>
-          <span className="text-white font-medium text-sm">{previewArtist ? 'Extraits Deezer' : `${tracklist.length} pistes`}</span>
+          <span className="text-white font-medium text-sm">{tracklist.length} pistes</span>
         </div>
         <ChevronDown className={`w-4 h-4 text-slate-400 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
       </button>
@@ -773,12 +728,11 @@ export function VinylTracklist({ tracklist, previewArtist }: VinylTracklistProps
                   <span className="text-amber-500 font-mono text-xs w-6">{track.position}</span>
                   <span className="text-slate-300 flex-1 truncate">{track.title}</span>
                   {track.duration && <span className="text-slate-500 text-xs">{track.duration}</span>}
-                  {previewButton(track.title)}
                 </div>
               ))}
             </div>
           ) : (
-            <div className={`grid gap-2 ${previewArtist ? 'sm:grid-cols-2' : groupedTracks.length === 3 ? 'grid-cols-3' : 'grid-cols-2'}`}>
+            <div className={`grid gap-2 ${groupedTracks.length === 3 ? 'grid-cols-3' : 'grid-cols-2'}`}>
               {groupedTracks.map(({ side, tracks }) => (
                 <div key={side} className="bg-slate-900/60 rounded-lg p-2 border border-slate-700/30">
                   <div className="flex items-center gap-1.5 mb-1.5 pb-1.5 border-b border-slate-700/50">
@@ -792,41 +746,11 @@ export function VinylTracklist({ tracklist, previewArtist }: VinylTracklistProps
                       <div key={i} className="flex items-center gap-1 text-xs py-0.5">
                         <span className="text-amber-500/70 font-mono shrink-0 w-4">{track.position.replace(/^[A-Za-z]+/, '')}</span>
                         <span className="flex-1 truncate leading-tight text-slate-400">{track.title}</span>
-                        {previewButton(track.title)}
                       </div>
                     ))}
                   </div>
                 </div>
               ))}
-            </div>
-          )}
-          {preview && (
-            <div className="mt-3 space-y-2 rounded-lg border border-purple-500/30 p-3">
-              <div className="flex items-center justify-between gap-2">
-                <p className="text-sm font-medium text-purple-200">{preview.title}</p>
-                <button type="button" onClick={closePreview} className="text-sm text-slate-300 underline">Fermer</button>
-              </div>
-              {preview.loading ? (
-                <p role="status" className="text-sm text-slate-300">Recherche sur Deezer…</p>
-              ) : preview.trackId ? (
-                <iframe
-                  src={`https://widget.deezer.com/widget/dark/track/${preview.trackId}`}
-                  title={`Lecteur officiel Deezer - ${preview.title}`}
-                  height={150}
-                  allow="encrypted-media"
-                  referrerPolicy="no-referrer"
-                  className="w-full rounded-lg border-0"
-                />
-              ) : (
-                <a
-                  href={`https://www.deezer.com/search/${encodeURIComponent(`${previewArtist} ${preview.title}`)}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-sm text-purple-200 underline"
-                >
-                  Rechercher ce titre sur Deezer
-                </a>
-              )}
             </div>
           )}
         </div>

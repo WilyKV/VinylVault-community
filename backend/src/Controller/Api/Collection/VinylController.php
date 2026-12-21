@@ -358,15 +358,15 @@ final class VinylController extends AbstractController
     }
 
     #[Route('/deezer-preview/{trackId}', name: 'api_vinyls_deezer_preview', methods: ['GET'], requirements: ['trackId' => '\d+'])]
-    public function deezerPreview(int $trackId): JsonResponse
+    public function deezerPreview(int $trackId, #[CurrentUser] User $user): JsonResponse
     {
-        $previewUrl = $this->deezerService->getTrackPreviewById($trackId);
+        $previewUrl = $this->deezerService->getTrackPreviewById($trackId, $user->getId());
 
         if (null === $previewUrl) {
             return $this->json(['error' => 'not_found', 'message' => 'Preview not available'], Response::HTTP_NOT_FOUND);
         }
 
-        return $this->json(['previewUrl' => $previewUrl]);
+        return $this->json(['previewUrl' => $previewUrl], headers: ['Cache-Control' => 'private, no-store']);
     }
 
     #[Route('/deezer-search', name: 'api_vinyls_deezer_search', methods: ['GET'])]
@@ -404,6 +404,9 @@ final class VinylController extends AbstractController
 
         $trackId = filter_var($preview['trackId'], \FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
 
-        return $this->json(['trackId' => false === $trackId ? null : $trackId], headers: ['Cache-Control' => 'private, no-store']);
+        return $this->json([
+            'trackId' => false === $trackId ? null : $trackId,
+            'previewUrl' => $preview['previewUrl'],
+        ], headers: ['Cache-Control' => 'private, no-store']);
     }
 }

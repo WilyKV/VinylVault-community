@@ -282,7 +282,7 @@ class DeezerService
      * transient error can be retried soon without keeping a stale null
      * cached for hours.
      */
-    public function getTrackPreviewById(int $trackId): ?string
+    public function getTrackPreviewById(int $trackId, ?int $owner = null): ?string
     {
         if (!$this->deezerAudioEnabled) {
             return null;
@@ -290,9 +290,9 @@ class DeezerService
 
         $cacheKey = 'deezer_preview_v2_'.$trackId;
 
-        return $this->cache->get($cacheKey, function (ItemInterface $item) use ($trackId) {
+        return $this->cache->get($cacheKey, function (ItemInterface $item) use ($trackId, $owner) {
             try {
-                $response = $this->httpClient->request('GET', self::DEEZER_API_BASE."/track/{$trackId}");
+                $response = $this->httpClient->request('GET', self::DEEZER_API_BASE."/track/{$trackId}", [], $owner);
                 $data = $response->toArray(false);
 
                 $previewUrl = $data['preview'] ?? null;
