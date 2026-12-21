@@ -427,7 +427,6 @@ export function AppLayout() {
         onDelete={handleDeleteVinyl}
         onToggleStatus={handleToggleStatus}
         discogsToken={discogsToken}
-        privateDeezerBetaEnabled={user?.privateDeezerBetaEnabled && !isImpersonating}
       /></Suspense>}
 
       <SubscriptionErrorModal

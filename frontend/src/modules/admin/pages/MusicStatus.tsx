@@ -125,7 +125,7 @@ export function MusicStatus(){
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h4 id="deezer-beta-label" className="font-medium text-white">Extraits Deezer en bêta privée</h4>
-            <p className="text-sm text-slate-300">Réservé à ton compte administrateur, ici et dans ta collection.</p>
+            <p className="text-sm text-slate-300">Lecteur de test accessible depuis l’administration.</p>
           </div>
           <button
             type="button"

@@ -6,7 +6,6 @@ import { RecordStatus, VinylCondition, ConditionLabels } from '@/shared/types/vi
 import { useDiscogsPrices } from '@/shared/hooks/useDiscogsPrices';
 import { DiscogsCredit } from '@/shared/ui/DiscogsCredit';
 import { DeezerLink } from '@/shared/ui/DeezerLink';
-import { DeezerBetaPlayer } from '@/shared/ui/DeezerBetaPlayer';
 import { generateStoreLinks, getYouTubeVideoId } from '@/shared/utils/storeUrls';
 import type { DiscogsRelease, DiscogsVideo } from '@/shared/types/discogs';
 import MaintenanceJournal from '@/shared/ui/MaintenanceJournal';
@@ -23,10 +22,9 @@ interface VinylDetailModalProps {
   onToggleStatus?: (id: number) => void;
   discogsToken?: string;
   readOnly?: boolean;
-  privateDeezerBetaEnabled?: boolean;
 }
 
-export function VinylDetailModal({ isOpen, onClose, vinyl, onSave, onDelete, onToggleStatus, discogsToken, readOnly = false, privateDeezerBetaEnabled = false }: VinylDetailModalProps) {
+export function VinylDetailModal({ isOpen, onClose, vinyl, onSave, onDelete, onToggleStatus, discogsToken, readOnly = false }: VinylDetailModalProps) {
   const modalRef = useRef<HTMLDivElement>(null);
   useFocusTrap(modalRef, isOpen, { onEscape: onClose });
 
@@ -438,9 +436,6 @@ export function VinylDetailModal({ isOpen, onClose, vinyl, onSave, onDelete, onT
                 tracklist={tracks.map(t => ({ position: t.position || '', title: t.title, duration: t.duration || '' }))}
                 previewArtist={readOnly ? undefined : vinyl.artist}
               />
-            )}
-            {!readOnly && privateDeezerBetaEnabled && (
-              <DeezerBetaPlayer key={vinyl.id} suggestedLink={vinyl.listenUrl} />
             )}
             <DeezerLink artist={vinyl.artist} title={vinyl.title} />
             {isLoadingDiscogs ? (
