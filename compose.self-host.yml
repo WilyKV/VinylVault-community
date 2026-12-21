@@ -1,0 +1,61 @@
+name: vinylvault
+
+services:
+  nginx:
+    build:
+      context: .
+      dockerfile: Dockerfile.prod
+      target: nginx
+    restart: unless-stopped
+    ports:
+      - '127.0.0.1:${VINYLVAULT_PORT:-8095}:80'
+    volumes:
+      - uploads:/var/www/html/backend/public/uploads:ro
+    depends_on:
+      - php
+
+  php:
+    build:
+      context: .
+      dockerfile: Dockerfile.prod
+      target: php
+    restart: unless-stopped
+    environment:
+      APP_ENV: prod
+      APP_SECRET: ${APP_SECRET:?Define APP_SECRET in .env}
+      JWT_PASSPHRASE: ${JWT_PASSPHRASE:?Define JWT_PASSPHRASE in .env}
+      DATABASE_URL: mysql://vinylvault:${MYSQL_PASSWORD:?Define MYSQL_PASSWORD in .env}@mysql:3306/vinylvault?serverVersion=8.4&charset=utf8mb4
+      DEFAULT_URI: ${FRONTEND_URL:-http://localhost:8095}
+      FRONTEND_URL: ${FRONTEND_URL:-http://localhost:8095}
+      DISCOGS_CLIENT_ID: ${DISCOGS_CLIENT_ID:-}
+      DISCOGS_CLIENT_SECRET: ${DISCOGS_CLIENT_SECRET:-}
+      DEEZER_AUDIO_ENABLED: ${DEEZER_AUDIO_ENABLED:-1}
+      MAILER_DSN: ${MAILER_DSN:-null://null}
+      MAILER_FROM: ${MAILER_FROM:-vinylvault@example.invalid}
+    volumes:
+      - uploads:/var/www/html/backend/public/uploads
+      - jwt:/var/www/html/backend/config/jwt
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+  mysql:
+    image: mysql:8.4@sha256:2eefa37102820b382a2655dd5f0d3c237dc9e7101881cf8606f0552b134676ac
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: vinylvault
+      MYSQL_USER: vinylvault
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?Define MYSQL_PASSWORD in .env}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Define MYSQL_ROOT_PASSWORD in .env}
+    volumes:
+      - mysql:/var/lib/mysql
+    healthcheck:
+      test: ['CMD-SHELL', 'mysqladmin ping --host=127.0.0.1 --silent']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  mysql:
+  jwt:
+  uploads:

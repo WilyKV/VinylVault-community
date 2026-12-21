@@ -1,0 +1,90 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+cd "$(dirname -- "$0")/.."
+
+if [[ $# -gt 1 || ( $# -eq 1 && "${1:-}" != --check ) ]]; then
+  printf 'Usage: %s [--check]\n' "$0" >&2
+  exit 2
+fi
+
+check_only=${1:-}
+max_new=${CATALOGUE_SYNC_MAX_NEW:-2500}
+discogs_country=${CATALOGUE_SYNC_DISCOGS_COUNTRY:-}
+musicbrainz_country=${CATALOGUE_SYNC_MUSICBRAINZ_COUNTRY:-}
+discogs_base='https://data.discogs.com/'
+musicbrainz_base='https://data.metabrainz.org/pub/musicbrainz/data/json-dumps'
+curl_args=(--fail --silent --show-error --location --proto '=https' --proto-redir '=https' --connect-timeout 20 --speed-limit 32768 --speed-time 60)
+console=(php bin/console --env=prod --no-debug --no-ansi)
+
+exec 9>/tmp/vinylvault-catalogue-sync.lock
+if ! flock -n 9; then
+  printf 'A catalogue sync is already running.\n'
+  exit 0
+fi
+
+discogs_snapshot() {
+  local year index archive
+  year=$(date -u +%Y)
+  for year in "$year" "$((year - 1))"; do
+    index=$(curl "${curl_args[@]}" --max-time 40 "${discogs_base}?prefix=data/${year}/") || return 1
+    archive=$(printf '%s' "$index" | (grep -oE "discogs_${year}[0-9]{4}_releases\.xml\.gz" || true) | sort -ru | sed -n '1p')
+    if [[ -n "$archive" ]]; then
+      printf '%s\n' "$archive"
+      return 0
+    fi
+  done
+  return 1
+}
+
+musicbrainz_snapshot() {
+  local snapshot
+  snapshot=$(curl "${curl_args[@]}" --max-time 40 "$musicbrainz_base/LATEST") || return 1
+  [[ "$snapshot" =~ ^[0-9]{8}-[0-9]{6}$ ]] || return 1
+  printf '%s\n' "$snapshot"
+}
+
+import_snapshot() {
+  local source=$1 snapshot=$2 url=$3 state previous status report
+  state=$("${console[@]}" app:catalogue:export-state "$source") || return 1
+  read -r previous status <<<"$state"
+  printf '%s: latest %s, local %s %s\n' "$source" "$snapshot" "$previous" "$status"
+  if [[ "$previous" != - && "$snapshot" < "$previous" ]]; then
+    printf 'Refusing to apply an older %s archive.\n' "$source" >&2
+    return 1
+  fi
+  if [[ -n "$check_only" || ( "$snapshot" == "$previous" && "$status" == completed ) ]]; then
+    return 0
+  fi
+
+  "${console[@]}" app:catalogue:export-state "$source" "$snapshot" --pending || return 1
+  if [[ "$source" == discogs_dump ]]; then
+    report=$(curl "${curl_args[@]}" "$url" | gzip -dc | "${console[@]}" app:catalogue:import-discogs-dump - --apply --country="$discogs_country" --max-new="$max_new" --prioritize-recent) || return 1
+  else
+    report=$(curl "${curl_args[@]}" "$url" | tar -xJOf - mbdump/release | "${console[@]}" app:catalogue:import-musicbrainz - --apply --country="$musicbrainz_country" --max-new="$max_new" --prioritize-recent --limit=2147483647) || return 1
+  fi
+  printf '%s\n' "$report"
+  report=${report//$'\n'/ }
+
+  if [[ "$source" == musicbrainz ]] && ! grep -Eq 'Invalid[[:space:]]+JSON[[:space:]]+lines:[[:space:]]+0\.' <<<"$report"; then
+    return 1
+  fi
+  if grep -Eq 'Deferred[[:space:]]+additions:[[:space:]]+0\.' <<<"$report"; then
+    "${console[@]}" app:catalogue:export-state "$source" "$snapshot" || return 1
+  fi
+}
+
+result=0
+if discogs=$(discogs_snapshot); then
+  import_snapshot discogs_dump "$discogs" "${discogs_base}?download=data%2F${discogs:8:4}%2F${discogs}" || result=1
+else
+  printf 'The Discogs export could not be located.\n' >&2
+  result=1
+fi
+if musicbrainz=$(musicbrainz_snapshot); then
+  import_snapshot musicbrainz "$musicbrainz" "$musicbrainz_base/$musicbrainz/release.tar.xz" || result=1
+else
+  printf 'The MusicBrainz export could not be located.\n' >&2
+  result=1
+fi
+exit "$result"

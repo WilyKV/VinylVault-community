@@ -1,0 +1,17 @@
+framework:
+    cache:
+        # Unique name of your app: used to compute stable namespaces for cache keys.
+        prefix_seed: vinylvault
+
+        # The "app" cache stores to the filesystem by default.
+        # The data in this cache should persist between deploys.
+        app: cache.adapter.filesystem
+
+        # The "system" cache stores data that never changes, like configs.
+        system: cache.adapter.system
+
+when@prod:
+    framework:
+        cache:
+            app: cache.adapter.filesystem
+            system: cache.adapter.system

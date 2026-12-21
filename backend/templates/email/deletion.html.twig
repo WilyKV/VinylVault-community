@@ -1,0 +1,7 @@
+{% extends 'email/layout.html.twig' %}
+{% block subject %}Demande de suppression reçue{% endblock %}
+{% block preview %}Nous avons bien reçu ta demande concernant ton compte VinylVault.{% endblock %}
+{% block content %}
+  <p>Nous avons enregistré ta demande de suppression de compte. Tes données seront traitées conformément à notre <a style="color:#334155" href="{{ homeUrl }}/legal/privacy">politique de confidentialité</a>.</p>
+  <p style="padding:18px;background:#fff7e6;border-left:3px solid #fbbf24">Tu n’es pas à l’origine de cette demande ? <a href="{{ homeUrl }}/contact" style="font-weight:bold;color:#754411">Contacte-nous dès maintenant</a>.</p>
+{% endblock %}

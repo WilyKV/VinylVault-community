@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block subject %}{% endblock %} · VinylVault</title>
+  <style>@media only screen and (max-width:480px){.pad{padding:24px 20px!important}.heading{font-size:26px!important}.cta{display:block!important}}</style>
+</head>
+<body style="margin:0;background:#edf0f5;font-family:Arial,Helvetica,sans-serif;color:#142033;">
+<div style="display:none;max-height:0;overflow:hidden;mso-hide:all">{% block preview %}{% endblock %}</div>
+<table role="presentation" cellpadding="0" cellspacing="0" width="100%" bgcolor="#edf0f5">
+<tr><td align="center" style="padding:24px 12px">
+<!--[if mso]><table role="presentation" width="560"><tr><td><![endif]-->
+<table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="max-width:560px;border-radius:20px;overflow:hidden;background:#ffffff">
+<tr><td class="pad" bgcolor="#10192a" style="padding:28px 36px;background-color:#10192a;border-bottom:4px solid #fbbf24">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
+    <td style="font-size:24px;font-weight:bold;color:white"><span style="color:#fbbf24">◎</span> VinylVault</td>
+    <td align="right" style="font-family:monospace;font-size:12px;letter-spacing:2px;color:#fec55b">33⅓ RPM</td>
+  </tr></table>
+</td></tr>
+<tr><td class="pad" style="padding:34px 36px 30px;font-size:16px;line-height:1.55">
+  <div style="font-size:11px;font-weight:bold;letter-spacing:2px;color:#87500a">MON COMPTE</div>
+  <h1 class="heading" style="font-size:30px;line-height:1.2;color:#111827;margin:10px 0 24px">{{ block('subject') }}</h1>
+  <p>Bonjour{{ user.displayName ? ' ' ~ user.displayName : '' }},</p>
+  {% block content %}{% endblock %}
+</td></tr>
+<tr><td bgcolor="#f8fafc" style="border-top:1px solid #e2e8f0;padding:20px 24px;color:#475569;font-size:13px;text-align:center">
+  VinylVault &nbsp;·&nbsp; <a href="{{ homeUrl }}/contact" style="color:#334155">Besoin d’aide ?</a>
+</td></tr>
+</table>
+<!--[if mso]></td></tr></table><![endif]-->
+</td></tr></table>
+</body></html>

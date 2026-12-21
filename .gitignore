@@ -1,0 +1,94 @@
+# VinylVault .gitignore
+
+# =========================
+# Environment & Secrets
+# =========================
+.env
+.env.local
+.env.prod
+.env.*.local
+!backend/.env
+*.pem
+*.key
+
+# =========================
+# Backend (Symfony)
+# =========================
+/backend/var/
+/backend/vendor/
+/backend/config/jwt/*.pem
+/backend/.php-cs-fixer.cache
+/backend/phpunit.xml
+
+# =========================
+# Frontend (React/Vite)
+# =========================
+/frontend/node_modules/
+/frontend/dist/
+/frontend/.vite/
+/frontend/coverage/
+
+# Vitest timestamp artifacts
+*.timestamp-*.mjs
+
+# =========================
+# Legacy frontend files (root level - to be migrated)
+# =========================
+node_modules
+dist
+dist-ssr
+*.local
+
+# =========================
+# Docker
+# =========================
+docker-compose.override.yml
+
+# =========================
+# IDE & Editors
+# =========================
+.idea
+.vscode/*
+!.vscode/extensions.json
+.DS_Store
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+*.swp
+*.swo
+*~
+Thumbs.db
+
+# =========================
+# Logs & Cache
+# =========================
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+# =========================
+# Testing
+# =========================
+/coverage/
+.phpunit.result.cache
+.pytest_cache/
+
+# =========================
+# Build artifacts
+# =========================
+*.tgz
+*.tar.gz
+
+# =========================
+# Temporary files
+# =========================
+tmp/
+temp/
+*.tmp
+*.bak

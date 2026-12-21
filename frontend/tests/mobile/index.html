@@ -1,0 +1,16 @@
+<!doctype html><meta charset="utf-8"><body><script type="module">
+if(!location.search){
+  let pending=4;
+  addEventListener('message',e=>{
+    if(e.origin!==location.origin || !e.data?.layout)return;
+    document.body.append(e.data.layout);
+    if(e.data.ok && !--pending) document.body.dataset.result='passed';
+  });
+  for(const w of [320,375,390,430]){
+    const f=document.createElement('iframe'); f.width=w; f.height=700; f.src='?width='+w; document.body.append(f);
+  }
+}else{
+  window.onerror=(message)=>parent.postMessage({layout:String(message)},location.origin);
+  import('./shell.tsx').catch(e=>parent.postMessage({layout:String(e)},location.origin));
+}
+</script></body>

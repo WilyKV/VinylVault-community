@@ -1,0 +1,25 @@
+# Security Headers Configuration
+# Add these headers to nginx configuration or use nelmio/security-bundle
+
+# Recommended Security Headers:
+#
+# Content-Security-Policy:
+#   - default-src 'self'
+#   - script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdnjs.cloudflare.com
+#   - style-src 'self' 'unsafe-inline' https://fonts.googleapis.com
+#   - font-src 'self' https://fonts.gstatic.com
+#   - img-src 'self' data: https://i.discogs.com https://img.discogs.com blob:
+#   - connect-src 'self' https://api.discogs.com
+#   - frame-ancestors 'none'
+#
+# X-Frame-Options: DENY
+# X-Content-Type-Options: nosniff
+# X-XSS-Protection: 1; mode=block
+# Referrer-Policy: strict-origin-when-cross-origin
+# Permissions-Policy: geolocation=(self), microphone=(), camera=()
+# Strict-Transport-Security: max-age=31536000; includeSubDomains; preload
+
+# For production, install nelmio/security-bundle:
+# composer require nelmio/security-bundle
+
+# Then configure in config/packages/nelmio_security.yaml

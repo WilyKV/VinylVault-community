@@ -1,0 +1,153 @@
+# =============================================================================
+# VinylVault — Production images
+#
+# Multi-stage build producing TWO independent final images from one file:
+#   - target `php`    -> php-fpm service (Symfony API)
+#   - target `nginx`  -> nginx service (static SPA + reverse proxy to php)
+#
+# docker-compose.coolify.yml builds each service with `target: php` /
+# `target: nginx` respectively. MySQL and PostgreSQL are NOT built here —
+# they are external Coolify Resources (see docker-compose.coolify.yml).
+#
+# This file is dev-setup-agnostic: it does not touch docker-compose.yml or
+# docker/php/Dockerfile, docker/nginx/Dockerfile (dev images), which keep
+# using bind mounts + the Vite dev server.
+# =============================================================================
+
+# -----------------------------------------------------------------------------
+# Stage: frontend-build — compiles the React/Vite SPA into static assets.
+# Vite only inlines env vars prefixed VITE_ that are present in the shell
+# environment (or .env files) AT BUILD TIME, hence the ARG -> ENV bridge below.
+# -----------------------------------------------------------------------------
+FROM node:24-alpine@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f AS frontend-build
+
+ARG VITE_API_URL=
+ARG VITE_APP_MODE=app
+ARG VITE_SENTRY_DSN=
+ARG VITE_APK_URL=
+ARG VITE_BILLING_CHANNEL=disabled
+
+ENV VITE_API_URL=${VITE_API_URL} \
+    VITE_APP_MODE=${VITE_APP_MODE} \
+    VITE_SENTRY_DSN=${VITE_SENTRY_DSN} \
+    VITE_APK_URL=${VITE_APK_URL} \
+    VITE_BILLING_CHANNEL=${VITE_BILLING_CHANNEL}
+
+WORKDIR /app
+
+COPY frontend/package.json frontend/package-lock.json ./
+RUN --mount=type=secret,id=vinyl_build_ca \
+    if [ -f /run/secrets/vinyl_build_ca ]; then export NODE_EXTRA_CA_CERTS=/run/secrets/vinyl_build_ca; fi; \
+    npm ci --include=dev
+
+COPY frontend/ ./
+RUN npm run build
+
+# -----------------------------------------------------------------------------
+# Stage: php — Symfony API runtime (php-fpm), served behind the `nginx` stage.
+# Same system deps / PHP extensions as docker/php/Dockerfile (dev), plus
+# production-only composer flags and prod php.ini / pool config.
+# -----------------------------------------------------------------------------
+FROM php:8.5.14-fpm-trixie@sha256:35085904729fc0bf800edc2269e1db176ce268eb4eb22e5c7b49795fbcc6bd0c AS php
+
+# System dependencies required to build the PHP extensions below
+RUN apt-get update \
+    && apt-get upgrade -y --no-install-recommends \
+    && apt-get install -y --no-install-recommends \
+    git \
+    curl \
+    libjpeg62-turbo-dev \
+    libpng-dev \
+    libonig-dev \
+    libxml2-dev \
+    libzip-dev \
+    libwebp-dev \
+    libpq-dev \
+    zip \
+    unzip \
+    && apt-get clean \
+    && rm -rf /var/lib/apt/lists/*
+
+# PHP extensions (matches CLAUDE.md inventory: pdo_mysql, pdo_pgsql, pgsql,
+# mbstring, exif, pcntl, bcmath, gd+webp, zip, opcache, apcu)
+RUN docker-php-ext-configure gd --with-jpeg --with-webp \
+    && docker-php-ext-install -j2 \
+    pdo_mysql \
+    pdo_pgsql \
+    pgsql \
+    mbstring \
+    exif \
+    pcntl \
+    bcmath \
+    gd \
+    zip
+
+ARG APCU_VERSION=5.1.28
+RUN --mount=type=secret,id=vinyl_build_ca \
+    if [ -f /run/secrets/vinyl_build_ca ]; then export CURL_CA_BUNDLE=/run/secrets/vinyl_build_ca; fi; \
+    curl --fail --silent --show-error --retry 3 "https://pecl.php.net/get/apcu-${APCU_VERSION}.tgz" -o /tmp/vinyl-apcu.tgz && \
+    pecl install /tmp/vinyl-apcu.tgz && docker-php-ext-enable apcu && rm /tmp/vinyl-apcu.tgz
+
+# Composer 2
+COPY --from=composer:2@sha256:d301f89c4b4af25be5c735b80cac42e3caaa06c638006b10fa81ab39c4d92646 /usr/bin/composer /usr/bin/composer
+
+# Production PHP/php-fpm configuration
+COPY docker/php/php.prod.ini /usr/local/etc/php/conf.d/custom.ini
+COPY docker/php/www.prod.conf /usr/local/etc/php-fpm.d/www.conf
+
+WORKDIR /var/www/html/backend
+
+# Application source (see .dockerignore for exclusions: var/, vendor/, .env.local, jwt *.pem, etc.)
+COPY backend/ .
+
+# --no-scripts: skip composer auto-scripts (they'd try to touch the DB /
+# cache at build time, before env vars are available). Cache warmup instead
+# happens at container start via entrypoint-prod.sh.
+# --ignore-platform-req=ext-redis: a transitive dependency declares ext-redis
+# even though this project uses the filesystem cache adapter (no Redis).
+RUN --mount=type=secret,id=vinyl_build_ca \
+    if [ -f /run/secrets/vinyl_build_ca ]; then export COMPOSER_CAFILE=/run/secrets/vinyl_build_ca; fi; \
+    composer install --no-dev --optimize-autoloader --no-scripts --ignore-platform-req=ext-redis
+
+RUN mkdir -p var/cache var/log public/uploads config/jwt \
+    && chown -R www-data:www-data /var/www/html/backend
+
+COPY docker/php/entrypoint-prod.sh /usr/local/bin/entrypoint-prod.sh
+RUN chmod +x /usr/local/bin/entrypoint-prod.sh
+
+ENV APP_ENV=prod \
+    APP_DEBUG=0
+
+EXPOSE 9000
+
+# Lightweight liveness check: is something listening on the fpm port?
+# (End-to-end health, including DB connectivity, is checked via the nginx
+# service's /api/health healthcheck — see docker-compose.coolify.yml.)
+HEALTHCHECK --interval=30s --timeout=5s --start-period=40s --retries=3 \
+    CMD bash -c 'exec 3<>/dev/tcp/127.0.0.1/9000' || exit 1
+
+ENTRYPOINT ["/usr/local/bin/entrypoint-prod.sh"]
+
+# -----------------------------------------------------------------------------
+# Stage: nginx — serves the compiled SPA and reverse-proxies /api + /uploads
+# to the `php` service. TLS is terminated upstream by Coolify's Traefik proxy.
+# -----------------------------------------------------------------------------
+FROM nginx:1.31.11-alpine@sha256:25a0ee122bb000ec1286aa01f6dd34c8e01fb1a2c730e723398c513093cdc2c8 AS nginx
+
+RUN apk upgrade --no-cache && rm /etc/nginx/conf.d/default.conf
+
+COPY docker/nginx/coolify.conf /etc/nginx/conf.d/default.conf
+
+# Mount points for the shared uploads volume and (unused by nginx directly,
+# kept for parity with the fastcgi_param paths configured above)
+RUN mkdir -p /var/www/html/backend/public/uploads \
+    && mkdir -p /var/www/html/frontend
+
+COPY --from=frontend-build /app/dist /var/www/html/frontend
+
+EXPOSE 80
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
+    CMD wget --quiet --tries=1 --spider http://127.0.0.1/api/health || exit 1
+
+CMD ["nginx", "-g", "daemon off;"]

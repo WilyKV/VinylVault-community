@@ -1,0 +1,14 @@
+{% extends 'email/layout.html.twig' %}
+{% block subject %}Confirme ton adresse e-mail{% endblock %}
+{% block preview %}Ton lien personnel est valable 24 heures.{% endblock %}
+{% block content %}
+  <p>Bienvenue sur VinylVault ! Confirme ton adresse pour terminer la création de ton compte.</p>
+  <table role="presentation" cellspacing="0" cellpadding="0" style="margin:26px 0"><tr>
+    <td bgcolor="#fbbf24" style="border-radius:10px;mso-padding-alt:15px 23px">
+      <a class="cta" href="{{ verificationUrl }}" style="display:inline-block;padding:15px 23px;text-decoration:none;color:#10192a;font-weight:bold">Confirmer mon adresse →</a>
+    </td>
+  </tr></table>
+  <p style="font-size:14px;color:#475569">Ce lien est valable <strong>24 heures</strong>. Si le bouton ne fonctionne pas, copie ce lien dans ton navigateur.</p>
+  <p style="font-size:12px;word-break:break-all;overflow-wrap:anywhere"><a style="color:#334155" href="{{ verificationUrl }}">{{ verificationUrl }}</a></p>
+  <p style="font-size:14px;color:#475569">Si tu n’as pas créé ce compte, tu peux ignorer cet e-mail.</p>
+{% endblock %}

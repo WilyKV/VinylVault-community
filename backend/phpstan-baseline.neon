@@ -1,0 +1,841 @@
+parameters:
+	ignoreErrors:
+		-
+			message: '#^Call to an undefined method Symfony\\Component\\Console\\Helper\\HelperInterface\:\:ask\(\)\.$#'
+			identifier: method.notFound
+			count: 2
+			path: src/Command/CreateAdminCommand.php
+
+		-
+			message: '#^Property App\\Command\\PurgeInactiveUsersCommand\:\:\$entityManager is never read, only written\.$#'
+			identifier: property.onlyWritten
+			count: 1
+			path: src/Command/PurgeInactiveUsersCommand.php
+
+		-
+			message: '#^Call to an undefined method App\\Repository\\RecordShopRepository\:\:flush\(\)\.$#'
+			identifier: method.notFound
+			count: 2
+			path: src/Command/SeedRecordShopsCommand.php
+
+		-
+			message: '#^Call to an undefined method App\\Repository\\ShopVisitRepository\:\:flush\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/Command/SeedRecordShopsCommand.php
+
+		-
+			message: '#^Property App\\Controller\\Api\\Auth\\AuthController\:\:\$loginLimiter is never read, only written\.$#'
+			identifier: property.onlyWritten
+			count: 1
+			path: src/Controller/Api/Auth/AuthController.php
+
+		-
+			message: '#^Call to an undefined method Symfony\\Component\\Security\\Core\\User\\UserInterface\:\:disconnectDiscogs\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/Controller/Api/Auth/DiscogsOAuthController.php
+
+		-
+			message: '#^Call to an undefined method Symfony\\Component\\Security\\Core\\User\\UserInterface\:\:getDiscogsUsername\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/Controller/Api/Auth/DiscogsOAuthController.php
+
+		-
+			message: '#^Call to an undefined method Symfony\\Component\\Security\\Core\\User\\UserInterface\:\:getId\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/Controller/Api/Auth/DiscogsOAuthController.php
+
+		-
+			message: '#^Call to an undefined method Symfony\\Component\\Security\\Core\\User\\UserInterface\:\:isConnectedToDiscogs\(\)\.$#'
+			identifier: method.notFound
+			count: 2
+			path: src/Controller/Api/Auth/DiscogsOAuthController.php
+
+		-
+			message: '#^Method App\\Controller\\Api\\Auth\\DiscogsOAuthController\:\:handleLinkCallback\(\) has parameter \$oauthData with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Controller/Api/Auth/DiscogsOAuthController.php
+
+		-
+			message: '#^Method App\\Controller\\Api\\Auth\\DiscogsOAuthController\:\:handleLoginCallback\(\) has parameter \$tokens with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Controller/Api/Auth/DiscogsOAuthController.php
+
+		-
+			message: '#^Property App\\Controller\\Api\\Collection\\CollectionSpaceController\:\:\$vinylRepository is never read, only written\.$#'
+			identifier: property.onlyWritten
+			count: 1
+			path: src/Controller/Api/Collection/CollectionSpaceController.php
+
+		-
+			message: '#^Access to constant HTTP_BAD_REQUEST on an unknown class App\\Controller\\Api\\User\\Response\.$#'
+			identifier: class.notFound
+			count: 4
+			path: src/Controller/Api/User/ProfileController.php
+
+		-
+			message: '#^Access to constant HTTP_BAD_REQUEST on an unknown class App\\Controller\\Api\\User\\Response\.$#'
+			identifier: class.notFound
+			count: 2
+			path: src/Controller/Api/User/SettingsController.php
+
+		-
+			message: '#^Using nullsafe property access on non\-nullable type App\\Enum\\RecordStatus\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: src/Controller/Api/User/UserController.php
+
+		-
+			message: '#^Property App\\DTO\\Request\\CreatePlanRequest\:\:\$features type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/DTO/Request/CreatePlanRequest.php
+
+		-
+			message: '#^Method App\\DTO\\Request\\CreateRecordShopRequest\:\:__construct\(\) has parameter \$specialties with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/DTO/Request/CreateRecordShopRequest.php
+
+		-
+			message: '#^Method App\\DTO\\Request\\CreateShopVisitRequest\:\:__construct\(\) has parameter \$purchases with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/DTO/Request/CreateShopVisitRequest.php
+
+		-
+			message: '#^Property App\\DTO\\Request\\UpdatePlanRequest\:\:\$features type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/DTO/Request/UpdatePlanRequest.php
+
+		-
+			message: '#^Method App\\DTO\\Response\\AdminStatsResponse\:\:__construct\(\) has parameter \$usersByTier with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/DTO/Response/AdminStatsResponse.php
+
+		-
+			message: '#^Method App\\DTO\\Response\\AuditLogResponse\:\:__construct\(\) has parameter \$context with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/DTO/Response/AuditLogResponse.php
+
+		-
+			message: '#^Method App\\DTO\\Response\\BlindTestResponse\:\:__construct\(\) has parameter \$playerGuesses with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/DTO/Response/BlindTestResponse.php
+
+		-
+			message: '#^Method App\\DTO\\Response\\BlindTestResponse\:\:__construct\(\) has parameter \$reactions with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/DTO/Response/BlindTestResponse.php
+
+		-
+			message: '#^Method App\\DTO\\Response\\BlindTestResponse\:\:__construct\(\) has parameter \$teamSettings with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/DTO/Response/BlindTestResponse.php
+
+		-
+			message: '#^Method App\\DTO\\Response\\CommunityVinylResponse\:\:__construct\(\) has parameter \$tracks with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/DTO/Response/CommunityVinylResponse.php
+
+		-
+			message: '#^Method App\\DTO\\Response\\CommunityVinylResponse\:\:jsonSerialize\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/DTO/Response/CommunityVinylResponse.php
+
+		-
+			message: '#^Method App\\DTO\\Response\\PublicSubscriptionPlanResponse\:\:__construct\(\) has parameter \$features with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/DTO/Response/PublicSubscriptionPlanResponse.php
+
+		-
+			message: '#^Method App\\DTO\\Response\\RecordShopResponse\:\:__construct\(\) has parameter \$specialties with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/DTO/Response/RecordShopResponse.php
+
+		-
+			message: '#^Method App\\DTO\\Response\\ShareLinkResponse\:\:__construct\(\) has parameter \$showcaseConfig with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/DTO/Response/ShareLinkResponse.php
+
+		-
+			message: '#^Method App\\DTO\\Response\\ShopVisitResponse\:\:__construct\(\) has parameter \$purchases with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/DTO/Response/ShopVisitResponse.php
+
+		-
+			message: '#^Method App\\DTO\\Response\\SubscriptionPlanResponse\:\:__construct\(\) has parameter \$features with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/DTO/Response/SubscriptionPlanResponse.php
+
+		-
+			message: '#^Method App\\DTO\\Response\\UserResponse\:\:__construct\(\) has parameter \$roles with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/DTO/Response/UserResponse.php
+
+		-
+			message: '#^Property App\\Entity\\AiUsageLog\:\:\$id \(int\|null\) is never assigned int so it can be removed from the property type\.$#'
+			identifier: property.unusedType
+			count: 1
+			path: src/Entity/AiUsageLog.php
+
+		-
+			message: '#^Method App\\Entity\\AuditLog\:\:getContext\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Entity/AuditLog.php
+
+		-
+			message: '#^Method App\\Entity\\AuditLog\:\:setContext\(\) has parameter \$context with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Entity/AuditLog.php
+
+		-
+			message: '#^Property App\\Entity\\AuditLog\:\:\$context type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Entity/AuditLog.php
+
+		-
+			message: '#^Property App\\Entity\\AuditLog\:\:\$id \(int\|null\) is never assigned int so it can be removed from the property type\.$#'
+			identifier: property.unusedType
+			count: 1
+			path: src/Entity/AuditLog.php
+
+		-
+			message: '#^Method App\\Entity\\BlindTest\:\:getPlayerGuesses\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Entity/BlindTest.php
+
+		-
+			message: '#^Method App\\Entity\\BlindTest\:\:getReactions\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Entity/BlindTest.php
+
+		-
+			message: '#^Method App\\Entity\\BlindTest\:\:getTeamSettings\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Entity/BlindTest.php
+
+		-
+			message: '#^Method App\\Entity\\BlindTest\:\:setPlayerGuesses\(\) has parameter \$playerGuesses with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Entity/BlindTest.php
+
+		-
+			message: '#^Method App\\Entity\\BlindTest\:\:setReactions\(\) has parameter \$reactions with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Entity/BlindTest.php
+
+		-
+			message: '#^Method App\\Entity\\BlindTest\:\:setTeamSettings\(\) has parameter \$teamSettings with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Entity/BlindTest.php
+
+		-
+			message: '#^Property App\\Entity\\BlindTest\:\:\$id \(int\|null\) is never assigned int so it can be removed from the property type\.$#'
+			identifier: property.unusedType
+			count: 1
+			path: src/Entity/BlindTest.php
+
+		-
+			message: '#^Property App\\Entity\\BlindTestCreationLog\:\:\$id \(int\|null\) is never assigned int so it can be removed from the property type\.$#'
+			identifier: property.unusedType
+			count: 1
+			path: src/Entity/BlindTestCreationLog.php
+
+		-
+			message: '#^Method App\\Entity\\BlindTestPlaylist\:\:getTracks\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Entity/BlindTestPlaylist.php
+
+		-
+			message: '#^Method App\\Entity\\BlindTestPlaylist\:\:setTracks\(\) has parameter \$tracks with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Entity/BlindTestPlaylist.php
+
+		-
+			message: '#^Property App\\Entity\\BlindTestPlaylist\:\:\$id \(int\|null\) is never assigned int so it can be removed from the property type\.$#'
+			identifier: property.unusedType
+			count: 1
+			path: src/Entity/BlindTestPlaylist.php
+
+		-
+			message: '#^Property App\\Entity\\BlindTestRound\:\:\$id \(int\|null\) is never assigned int so it can be removed from the property type\.$#'
+			identifier: property.unusedType
+			count: 1
+			path: src/Entity/BlindTestRound.php
+
+		-
+			message: '#^Property App\\Entity\\CollectionSpace\:\:\$id \(int\|null\) is never assigned int so it can be removed from the property type\.$#'
+			identifier: property.unusedType
+			count: 1
+			path: src/Entity/CollectionSpace.php
+
+		-
+			message: '#^Method App\\Entity\\CommunityVinyl\:\:getTracks\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Entity/CommunityVinyl.php
+
+		-
+			message: '#^Method App\\Entity\\CommunityVinyl\:\:setTracks\(\) has parameter \$tracks with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Entity/CommunityVinyl.php
+
+		-
+			message: '#^Property App\\Entity\\CommunityVinyl\:\:\$id \(int\|null\) is never assigned int so it can be removed from the property type\.$#'
+			identifier: property.unusedType
+			count: 1
+			path: src/Entity/CommunityVinyl.php
+
+		-
+			message: '#^Property App\\Entity\\CommunityVinyl\:\:\$tracks type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Entity/CommunityVinyl.php
+
+		-
+			message: '#^Property App\\Entity\\FeatureTrialUsage\:\:\$id \(int\|null\) is never assigned int so it can be removed from the property type\.$#'
+			identifier: property.unusedType
+			count: 1
+			path: src/Entity/FeatureTrialUsage.php
+
+		-
+			message: '#^Property App\\Entity\\LegalPage\:\:\$id \(int\|null\) is never assigned int so it can be removed from the property type\.$#'
+			identifier: property.unusedType
+			count: 1
+			path: src/Entity/LegalPage.php
+
+		-
+			message: '#^Property App\\Entity\\MaintenanceLog\:\:\$id \(int\|null\) is never assigned int so it can be removed from the property type\.$#'
+			identifier: property.unusedType
+			count: 1
+			path: src/Entity/MaintenanceLog.php
+
+		-
+			message: '#^Property App\\Entity\\PushSubscription\:\:\$id \(int\|null\) is never assigned int so it can be removed from the property type\.$#'
+			identifier: property.unusedType
+			count: 1
+			path: src/Entity/PushSubscription.php
+
+		-
+			message: '#^Method App\\Entity\\RecordShop\:\:getSpecialties\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Entity/RecordShop.php
+
+		-
+			message: '#^Method App\\Entity\\RecordShop\:\:setSpecialties\(\) has parameter \$specialties with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Entity/RecordShop.php
+
+		-
+			message: '#^Property App\\Entity\\RecordShop\:\:\$id \(int\|null\) is never assigned int so it can be removed from the property type\.$#'
+			identifier: property.unusedType
+			count: 1
+			path: src/Entity/RecordShop.php
+
+		-
+			message: '#^Property App\\Entity\\RecordShop\:\:\$specialties type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Entity/RecordShop.php
+
+		-
+			message: '#^Property App\\Entity\\RefreshToken\:\:\$id \(int\|null\) is never assigned int so it can be removed from the property type\.$#'
+			identifier: property.unusedType
+			count: 1
+			path: src/Entity/RefreshToken.php
+
+		-
+			message: '#^Method App\\Entity\\ShareLink\:\:getShowcaseConfig\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Entity/ShareLink.php
+
+		-
+			message: '#^Method App\\Entity\\ShareLink\:\:setShowcaseConfig\(\) has parameter \$showcaseConfig with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Entity/ShareLink.php
+
+		-
+			message: '#^Property App\\Entity\\ShareLink\:\:\$id \(int\|null\) is never assigned int so it can be removed from the property type\.$#'
+			identifier: property.unusedType
+			count: 1
+			path: src/Entity/ShareLink.php
+
+		-
+			message: '#^Property App\\Entity\\ShareLink\:\:\$showcaseConfig type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Entity/ShareLink.php
+
+		-
+			message: '#^Method App\\Entity\\ShopVisit\:\:getPurchases\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Entity/ShopVisit.php
+
+		-
+			message: '#^Method App\\Entity\\ShopVisit\:\:setPurchases\(\) has parameter \$purchases with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Entity/ShopVisit.php
+
+		-
+			message: '#^Property App\\Entity\\ShopVisit\:\:\$id \(int\|null\) is never assigned int so it can be removed from the property type\.$#'
+			identifier: property.unusedType
+			count: 1
+			path: src/Entity/ShopVisit.php
+
+		-
+			message: '#^Property App\\Entity\\ShopVisit\:\:\$purchases type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Entity/ShopVisit.php
+
+		-
+			message: '#^Method App\\Entity\\SubscriptionPlan\:\:getFeatures\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Entity/SubscriptionPlan.php
+
+		-
+			message: '#^Method App\\Entity\\SubscriptionPlan\:\:setFeatures\(\) has parameter \$features with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Entity/SubscriptionPlan.php
+
+		-
+			message: '#^Property App\\Entity\\SubscriptionPlan\:\:\$features type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Entity/SubscriptionPlan.php
+
+		-
+			message: '#^Property App\\Entity\\SubscriptionPlan\:\:\$id \(int\|null\) is never assigned int so it can be removed from the property type\.$#'
+			identifier: property.unusedType
+			count: 1
+			path: src/Entity/SubscriptionPlan.php
+
+		-
+			message: '#^Property App\\Entity\\SupportTicket\:\:\$id \(int\|null\) is never assigned int so it can be removed from the property type\.$#'
+			identifier: property.unusedType
+			count: 1
+			path: src/Entity/SupportTicket.php
+
+		-
+			message: '#^Property App\\Entity\\TicketReply\:\:\$id \(int\|null\) is never assigned int so it can be removed from the property type\.$#'
+			identifier: property.unusedType
+			count: 1
+			path: src/Entity/TicketReply.php
+
+		-
+			message: '#^Property App\\Entity\\Track\:\:\$id \(int\|null\) is never assigned int so it can be removed from the property type\.$#'
+			identifier: property.unusedType
+			count: 1
+			path: src/Entity/Track.php
+
+		-
+			message: '#^Property App\\Entity\\User\:\:\$id \(int\|null\) is never assigned int so it can be removed from the property type\.$#'
+			identifier: property.unusedType
+			count: 1
+			path: src/Entity/User.php
+
+		-
+			message: '#^Property App\\Entity\\Vinyl\:\:\$id \(int\|null\) is never assigned int so it can be removed from the property type\.$#'
+			identifier: property.unusedType
+			count: 1
+			path: src/Entity/Vinyl.php
+
+		-
+			message: '#^Property App\\Entity\\VoteEntry\:\:\$id \(int\|null\) is never assigned int so it can be removed from the property type\.$#'
+			identifier: property.unusedType
+			count: 1
+			path: src/Entity/VoteEntry.php
+
+		-
+			message: '#^Property App\\Entity\\VotePoll\:\:\$id \(int\|null\) is never assigned int so it can be removed from the property type\.$#'
+			identifier: property.unusedType
+			count: 1
+			path: src/Entity/VotePoll.php
+
+		-
+			message: '#^Property App\\Entity\\VotePollVinyl\:\:\$id \(int\|null\) is never assigned int so it can be removed from the property type\.$#'
+			identifier: property.unusedType
+			count: 1
+			path: src/Entity/VotePollVinyl.php
+
+		-
+			message: '#^Call to function is_object\(\) with Symfony\\Component\\Security\\Core\\User\\UserInterface will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/EventListener/ApiRateLimitListener.php
+
+		-
+			message: '#^Call to an undefined method Throwable\:\:getViolations\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/EventSubscriber/ExceptionSubscriber.php
+
+		-
+			message: '#^Method App\\RegistryEntity\\VinylRecord\:\:getMetadata\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/RegistryEntity/VinylRecord.php
+
+		-
+			message: '#^Method App\\RegistryEntity\\VinylRecord\:\:setMetadata\(\) has parameter \$metadata with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/RegistryEntity/VinylRecord.php
+
+		-
+			message: '#^Property App\\RegistryEntity\\VinylRecord\:\:\$id \(int\|null\) is never assigned int so it can be removed from the property type\.$#'
+			identifier: property.unusedType
+			count: 1
+			path: src/RegistryEntity/VinylRecord.php
+
+		-
+			message: '#^Property App\\RegistryEntity\\VinylRecord\:\:\$metadata type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/RegistryEntity/VinylRecord.php
+
+		-
+			message: '#^Method App\\Repository\\AuditLogRepository\:\:findFiltered\(\) return type with generic class Doctrine\\ORM\\Tools\\Pagination\\Paginator does not specify its types\: T$#'
+			identifier: missingType.generics
+			count: 1
+			path: src/Repository/AuditLogRepository.php
+
+		-
+			message: '#^Class App\\Repository\\CommunityVinylRepository extends generic class Doctrine\\Bundle\\DoctrineBundle\\Repository\\ServiceEntityRepository but does not specify its types\: T$#'
+			identifier: missingType.generics
+			count: 1
+			path: src/Repository/CommunityVinylRepository.php
+
+		-
+			message: '#^Method App\\Repository\\Registry\\VinylRecordRepository\:\:extractArtist\(\) has parameter \$data with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Repository/Registry/VinylRecordRepository.php
+
+		-
+			message: '#^Method App\\Repository\\Registry\\VinylRecordRepository\:\:upsertFromDiscogs\(\) has parameter \$data with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Repository/Registry/VinylRecordRepository.php
+
+		-
+			message: '#^Method App\\Repository\\SupportTicketRepository\:\:findByUser\(\) return type with generic class Doctrine\\ORM\\Tools\\Pagination\\Paginator does not specify its types\: T$#'
+			identifier: missingType.generics
+			count: 1
+			path: src/Repository/SupportTicketRepository.php
+
+		-
+			message: '#^Method App\\Repository\\SupportTicketRepository\:\:findFiltered\(\) return type with generic class Doctrine\\ORM\\Tools\\Pagination\\Paginator does not specify its types\: T$#'
+			identifier: missingType.generics
+			count: 1
+			path: src/Repository/SupportTicketRepository.php
+
+		-
+			message: '#^Property App\\Service\\AccountDeletionService\:\:\$auditService is never read, only written\.$#'
+			identifier: property.onlyWritten
+			count: 1
+			path: src/Service/AccountDeletionService.php
+
+		-
+			message: '#^Method App\\Service\\AiChatService\:\:chat\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 3
+			path: src/Service/AiChatService.php
+
+		-
+			message: '#^Method App\\Service\\AiChatService\:\:parseResponse\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 3
+			path: src/Service/AiChatService.php
+
+		-
+			message: '#^Method App\\Service\\AiUsageTrackingService\:\:getUsageInfo\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Service/AiUsageTrackingService.php
+
+		-
+			message: '#^Method App\\Service\\AuditService\:\:log\(\) has parameter \$context with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Service/AuditService.php
+
+		-
+			message: '#^Call to function is_string\(\) with array\{name\: string, joinedViaQr\: bool\} will always evaluate to false\.$#'
+			identifier: function.impossibleType
+			count: 1
+			path: src/Service/BlindTestService.php
+
+		-
+			message: '#^Call to function is_string\(\) with mixed will always evaluate to false\.$#'
+			identifier: function.impossibleType
+			count: 2
+			path: src/Service/BlindTestService.php
+
+		-
+			message: '#^Call to function is_string\(\) with string will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/Service/BlindTestService.php
+
+		-
+			message: '#^Offset ''name'' on array\{name\: string, joinedViaQr\: bool\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Service/BlindTestService.php
+
+		-
+			message: '#^Property App\\Service\\BlindTestService\:\:\$blindTestRepository is never read, only written\.$#'
+			identifier: property.onlyWritten
+			count: 1
+			path: src/Service/BlindTestService.php
+
+		-
+			message: '#^Method App\\Service\\CommunityVinylService\:\:createCommunityVinyl\(\) has parameter \$tracks with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Service/CommunityVinylService.php
+
+		-
+			message: '#^Method App\\Service\\DiscogsOAuthService\:\:buildAuthorizationHeader\(\) has parameter \$params with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Service/DiscogsOAuthService.php
+
+		-
+			message: '#^Method App\\Service\\DiscogsOAuthService\:\:fetchRequestToken\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Service/DiscogsOAuthService.php
+
+		-
+			message: '#^Method App\\Service\\DiscogsOAuthService\:\:getAccessToken\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Service/DiscogsOAuthService.php
+
+		-
+			message: '#^Method App\\Service\\DiscogsOAuthService\:\:getIdentity\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Service/DiscogsOAuthService.php
+
+		-
+			message: '#^Method App\\Service\\DiscogsOAuthService\:\:getIdentityFromTokens\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Service/DiscogsOAuthService.php
+
+		-
+			message: '#^Method App\\Service\\DiscogsOAuthService\:\:getOAuthDataFromToken\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Service/DiscogsOAuthService.php
+
+		-
+			message: '#^Method App\\Service\\DiscogsOAuthService\:\:getRequestToken\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Service/DiscogsOAuthService.php
+
+		-
+			message: '#^Method App\\Service\\DiscogsOAuthService\:\:getRequestTokenForLogin\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Service/DiscogsOAuthService.php
+
+		-
+			message: '#^Method App\\Service\\DiscogsOAuthService\:\:makeAuthenticatedRequest\(\) has parameter \$params with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Service/DiscogsOAuthService.php
+
+		-
+			message: '#^Method App\\Service\\DiscogsOAuthService\:\:makeAuthenticatedRequest\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Service/DiscogsOAuthService.php
+
+		-
+			message: '#^Method App\\Service\\GoogleOAuthService\:\:exchangeCode\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Service/GoogleOAuthService.php
+
+		-
+			message: '#^Method App\\Service\\GoogleOAuthService\:\:getUserInfo\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Service/GoogleOAuthService.php
+
+		-
+			message: '#^Constant App\\Service\\ImageUploadService\:\:MAGIC_BYTES is unused\.$#'
+			identifier: classConstant.unused
+			count: 1
+			path: src/Service/ImageUploadService.php
+
+		-
+			message: '#^Method App\\Service\\RecommendationService\:\:buildUserProfile\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Service/RecommendationService.php
+
+		-
+			message: '#^Method App\\Service\\RecommendationService\:\:calculateContentScore\(\) has parameter \$profile with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Service/RecommendationService.php
+
+		-
+			message: '#^Method App\\Service\\RecommendationService\:\:calculateContentScore\(\) has parameter \$release with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Service/RecommendationService.php
+
+		-
+			message: '#^Method App\\Service\\RecommendationService\:\:calculateJaccardSimilarity\(\) has parameter \$set1 with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Service/RecommendationService.php
+
+		-
+			message: '#^Method App\\Service\\RecommendationService\:\:calculateJaccardSimilarity\(\) has parameter \$set2 with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Service/RecommendationService.php
+
+		-
+			message: '#^Method App\\Service\\RecommendationService\:\:findSimilarUsers\(\) has parameter \$profile with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Service/RecommendationService.php
+
+		-
+			message: '#^Method App\\Service\\RecommendationService\:\:findSimilarUsers\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Service/RecommendationService.php
+
+		-
+			message: '#^Method App\\Service\\RecommendationService\:\:getCollaborativeRecommendations\(\) has parameter \$profile with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Service/RecommendationService.php
+
+		-
+			message: '#^Method App\\Service\\RecommendationService\:\:getCollaborativeRecommendations\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Service/RecommendationService.php
+
+		-
+			message: '#^Method App\\Service\\RecommendationService\:\:getContentBasedRecommendations\(\) has parameter \$profile with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Service/RecommendationService.php
+
+		-
+			message: '#^Method App\\Service\\RecommendationService\:\:getContentBasedRecommendations\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Service/RecommendationService.php
+
+		-
+			message: '#^Method App\\Service\\RecommendationService\:\:getOwnedDiscogsIds\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Service/RecommendationService.php
+
+		-
+			message: '#^Method App\\Service\\RecommendationService\:\:getRecommendations\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Service/RecommendationService.php
+
+		-
+			message: '#^Method App\\Service\\RecommendationService\:\:searchDiscogs\(\) has parameter \$params with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Service/RecommendationService.php
+
+		-
+			message: '#^Method App\\Service\\RecommendationService\:\:searchDiscogs\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Service/RecommendationService.php
+
+		-
+			message: '#^Method App\\Service\\ShareLinkService\:\:updateShowcaseConfig\(\) has parameter \$showcaseConfig with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Service/ShareLinkService.php
+
+		-
+			message: '#^Method App\\Service\\SubscriptionService\:\:getAvailableFeatures\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Service/SubscriptionService.php
+
+		-
+			message: '#^Method App\\Service\\SubscriptionService\:\:getAvailableFeaturesForUser\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Service/SubscriptionService.php
+
+		-
+			message: '#^Method App\\Service\\SubscriptionService\:\:getTierInfo\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Service/SubscriptionService.php
+
+		-
+			message: '#^Method App\\Service\\VinylRegistryService\:\:getStats\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Service/VinylRegistryService.php
+
+		-
+			message: '#^Method App\\Service\\VinylRegistryService\:\:recordScan\(\) has parameter \$discogsData with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Service/VinylRegistryService.php

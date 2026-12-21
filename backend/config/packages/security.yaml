@@ -1,0 +1,141 @@
+security:
+    # https://symfony.com/doc/current/security.html#registering-the-user-hashing-passwords
+    password_hashers:
+        Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface: 'auto'
+
+    # https://symfony.com/doc/current/security.html#loading-the-user-the-user-provider
+    providers:
+        app_user_provider:
+            entity:
+                class: App\Entity\User
+                property: email
+
+    firewalls:
+        dev:
+            pattern: ^/(_(profiler|wdt)|css|images|js)/
+            security: false
+
+        health:
+            pattern: ^/api/health$
+            stateless: true
+            security: false
+
+        login:
+            pattern: ^/api/auth/login
+            stateless: true
+            user_checker: App\Service\InstanceUserChecker
+            json_login:
+                check_path: /api/auth/login
+                username_path: email
+                password_path: password
+                success_handler: lexik_jwt_authentication.handler.authentication_success
+                failure_handler: lexik_jwt_authentication.handler.authentication_failure
+            login_throttling:
+                max_attempts: 10
+                interval: '30 minutes'
+
+        register:
+            pattern: ^/api/auth/register
+            stateless: true
+            security: false
+
+        two_factor_verify:
+            pattern: ^/api/auth/2fa/verify
+            stateless: true
+            security: false
+
+        verify_email:
+            pattern: ^/api/auth/verify-email
+            stateless: true
+            security: false
+
+        auth_refresh:
+            pattern: ^/api/auth/refresh
+            stateless: true
+            security: false
+
+        auth_logout:
+            pattern: ^/api/auth/logout
+            stateless: true
+            security: false
+
+        auth_exchange_code:
+            pattern: ^/api/auth/exchange-code
+            stateless: true
+            security: false
+
+        vapid_public_key:
+            pattern: ^/api/push/vapid-public-key
+            stateless: true
+            security: false
+
+        discogs_oauth_initiate_login:
+            pattern: ^/api/discogs/auth/initiate-login
+            stateless: true
+            security: false
+
+        discogs_oauth_callback:
+            pattern: ^/api/discogs/auth/callback
+            stateless: true
+            security: false
+
+        google_oauth_initiate_login:
+            pattern: ^/api/google/auth/initiate-login
+            stateless: true
+            security: false
+
+        google_oauth_callback:
+            pattern: ^/api/google/auth/callback
+            stateless: true
+            security: false
+
+        public_plans:
+            pattern: ^/api/plans/public
+            stateless: true
+            security: false
+
+        public_legal:
+            pattern: ^/api/legal/[a-z0-9-]+$
+            stateless: true
+            security: false
+
+        api:
+            pattern: ^/api
+            stateless: true
+            user_checker: App\Service\InstanceUserChecker
+            jwt: ~
+
+    access_control:
+        - { path: ^/api/health$, roles: PUBLIC_ACCESS }
+        - { path: ^/api/catalogue/pilot$, roles: PUBLIC_ACCESS, methods: [GET] }
+        - { path: ^/api/auth/login, roles: PUBLIC_ACCESS }
+        - { path: ^/api/auth/register, roles: PUBLIC_ACCESS }
+        - { path: ^/api/auth/2fa/verify, roles: PUBLIC_ACCESS }
+        - { path: ^/api/auth/verify-email, roles: PUBLIC_ACCESS }
+        - { path: ^/api/auth/refresh, roles: PUBLIC_ACCESS }
+        - { path: ^/api/auth/(forgot-password|reset-password)$, roles: PUBLIC_ACCESS, methods: [POST] }
+        - { path: ^/api/auth/logout, roles: PUBLIC_ACCESS }
+        - { path: ^/api/auth/exchange-code, roles: PUBLIC_ACCESS }
+        - { path: ^/api/push/vapid-public-key, roles: PUBLIC_ACCESS }
+        - { path: ^/api/discogs/auth/initiate-login, roles: PUBLIC_ACCESS }
+        - { path: ^/api/google/auth/initiate-login, roles: PUBLIC_ACCESS }
+        - { path: ^/api/google/auth/callback, roles: PUBLIC_ACCESS }
+        - { path: ^/api/share/[a-zA-Z0-9]+$, roles: PUBLIC_ACCESS }
+        - { path: ^/api/vote-polls/public, roles: PUBLIC_ACCESS }
+        - { path: ^/api/blind-tests/public, roles: PUBLIC_ACCESS }
+        - { path: ^/api/plans/public, roles: PUBLIC_ACCESS }
+        - { path: ^/api/legal/[a-z0-9-]+$, roles: PUBLIC_ACCESS }
+        - { path: ^/api, roles: ROLE_USER }
+
+when@test:
+    security:
+        password_hashers:
+            # By default, password hashers are resource intensive and take time. This is
+            # important to generate secure password hashes. In tests however, secure hashes
+            # are not important, waste resources and increase test times. The following
+            # reduces the work factor to the lowest possible values.
+            Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface:
+                algorithm: auto
+                cost: 4 # Lowest possible value for bcrypt
+                time_cost: 3 # Lowest possible value for argon
+                memory_cost: 10 # Lowest possible value for argon

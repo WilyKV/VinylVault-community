@@ -1,0 +1,8 @@
+framework:
+    validation:
+        email_validation_mode: html5
+
+        # Enables validator auto-mapping support.
+        # For instance, basic validation constraints can be inferred from Doctrine metadata.
+        auto_mapping:
+            App\Entity\: []

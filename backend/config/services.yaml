@@ -1,0 +1,100 @@
+# This file is the entry point to configure your own services.
+# Files in the packages/ subdirectory configure your dependencies.
+
+# Put parameters here that don't need to change on each machine where the app is deployed
+# https://symfony.com/doc/current/best_practices.html#use-parameters-for-application-configuration
+parameters:
+    env(CATALOGUE_BETA_ENABLED): '0'
+    env(CATALOGUE_PRIVATE_PILOT): '0'
+    env(DEEZER_AUDIO_ENABLED): '0'
+    default_vinyl_sender: 'vinylvault@example.invalid'
+    # Fallback for framework.trusted_proxies when the TRUSTED_PROXIES env var is
+    # unset. `private_ranges` trusts all private/Docker networks; override the env
+    # var in production with the exact Coolify/Traefik CIDR.
+    default_trusted_proxies: 'private_ranges'
+
+services:
+    # default configuration for services in *this* file
+    _defaults:
+        autowire: true      # Automatically injects dependencies in your services.
+        autoconfigure: true # Automatically registers your services as commands, event subscribers, etc.
+        bind:
+            string $environment: '%kernel.environment%'
+            bool $deezerAudioEnabled: '%env(bool:DEEZER_AUDIO_ENABLED)%'
+            bool $catalogueBetaEnabled: '%env(bool:CATALOGUE_BETA_ENABLED)%'
+            bool $cataloguePrivatePilot: '%env(bool:CATALOGUE_PRIVATE_PILOT)%'
+
+    _instanceof:
+        App\Service\Subscription\QuotaCheckerInterface:
+            tags: ['app.quota_checker']
+
+    # makes classes in src/ available to be used as services
+    # this creates a service per class whose id is the fully-qualified class name
+    App\:
+        resource: '../src/'
+        exclude:
+            - '../src/DependencyInjection/'
+            - '../src/Entity/'
+            - '../src/Kernel.php'
+
+    # add more service definitions when explicit configuration is needed
+    # please note that last definitions always *replace* previous ones
+
+    App\Service\EncryptionService:
+        arguments:
+            $appSecret: '%kernel.secret%'
+
+    App\Controller\Api\Auth\DiscogsOAuthController:
+        arguments:
+            $frontendUrl: '%env(FRONTEND_URL)%'
+
+    App\Service\ImageUploadService:
+        arguments:
+            $projectDir: '%kernel.project_dir%'
+
+    App\Service\DiscogsOAuthService:
+        arguments:
+            $consumerKey: '%env(DISCOGS_CLIENT_ID)%'
+            $consumerSecret: '%env(DISCOGS_CLIENT_SECRET)%'
+
+    App\Service\GoogleOAuthService:
+        arguments:
+            $clientId: '%env(GOOGLE_CLIENT_ID)%'
+            $clientSecret: '%env(GOOGLE_CLIENT_SECRET)%'
+
+    App\Controller\Api\Auth\GoogleOAuthController:
+        arguments:
+            $frontendUrl: '%env(FRONTEND_URL)%'
+
+    App\Service\VinylRegistryService:
+        arguments:
+            $registryEntityManager: '@doctrine.orm.registry_entity_manager'
+
+    App\Service\AiChatService:
+        arguments:
+            $openaiApiKey: '%env(OPENAI_API_KEY)%'
+
+    App\Service\MailerService:
+        arguments:
+            $sender: '%env(default:default_vinyl_sender:MAILER_FROM)%'
+            $frontendUrl: '%env(FRONTEND_URL)%'
+
+    App\Service\WebPushService:
+        arguments:
+            $vapidPublicKey: '%env(VAPID_PUBLIC_KEY)%'
+            $vapidPrivateKey: '%env(VAPID_PRIVATE_KEY)%'
+
+    App\EventListener\LoginRateLimitListener:
+        arguments:
+            $corsAllowOrigin: '%env(CORS_ALLOW_ORIGIN)%'
+
+    App\Controller\Api\External\ImageProxyController:
+        arguments:
+            $corsAllowOrigin: '%env(CORS_ALLOW_ORIGIN)%'
+
+    # VinylRecordRepository autowires via ServiceEntityRepository which
+    # auto-discovers the correct entity manager from ManagerRegistry
+
+    App\Service\MusicHttpClient:
+        arguments:
+            $logger: '@monolog.logger.music'

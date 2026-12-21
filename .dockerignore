@@ -1,0 +1,38 @@
+# Docker build context excludes for Dockerfile.prod (Coolify production builds).
+# Keeps the build context small and avoids leaking local secrets/artifacts into image layers.
+# Does NOT affect the dev docker-compose.yml (which uses bind mounts, not COPY).
+
+# VCS / editor
+.git
+.idea
+.vscode
+
+# Env / secrets (runtime env vars are injected by Coolify, never baked into the image)
+/.env
+.env.local
+.env.*.local
+backend/.env.local
+backend/.env.test
+*.pem
+*.key
+
+# Backend build/runtime artifacts (regenerated in the image)
+backend/var/
+backend/vendor/
+backend/config/jwt/*.pem
+backend/.php-cs-fixer.cache
+backend/.phpunit.cache/
+backend/phpunit.xml
+
+# Frontend build/runtime artifacts (regenerated in the image)
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+frontend/coverage/
+frontend/android/
+
+# Misc
+dist/
+docs/
+*.md
+!README.md
