@@ -16,7 +16,9 @@ class DeezerService
 {
     private const DEEZER_API_BASE = 'https://api.deezer.com';
 
-    private const CACHE_TTL = 10800; // 3 hours - preview URLs expire after ~5h
+    private const PREVIEW_CACHE_TTL = 300;
+
+    private const PREVIEW_EXPIRY_MARGIN = 30;
 
     public function __construct(
         private readonly MusicHttpClient $httpClient,
@@ -36,7 +38,7 @@ class DeezerService
      *
      * @return array{previewUrl: ?string, trackId: ?int}
      */
-    public function searchTrackPreview(string $artist, string $trackTitle, ?int $owner = null): array
+    public function searchTrackPreview(string $artist, string $trackTitle, ?int $owner = null, bool $refresh = false): array
     {
         if (!$this->deezerAudioEnabled) {
             return ['previewUrl' => null, 'trackId' => null];
@@ -44,11 +46,9 @@ class DeezerService
 
         // Simple query: "artist title" — Deezer advanced syntax (artist:"X" track:"Y") no longer works
         $query = \sprintf('%s %s', $this->sanitize($artist), $this->sanitize($trackTitle));
-        $cacheKey = 'deezer_search_'.md5($query);
+        $cacheKey = 'deezer_search_v2_'.md5($query);
 
         return $this->cache->get($cacheKey, function (ItemInterface $item) use ($query, $owner) {
-            $item->expiresAfter(self::CACHE_TTL);
-
             try {
                 $response = $this->httpClient->request('GET', self::DEEZER_API_BASE.'/search', [
                     'query' => ['q' => $query],
@@ -66,17 +66,9 @@ class DeezerService
                 }
 
                 $firstResult = $data['data'][0];
-                $previewUrl = $firstResult['preview'] ?? null;
-
-                // Only use if preview is a valid URL (non-empty string)
-                if (empty($previewUrl)) {
-                    $item->expiresAfter(60);
-
-                    return ['previewUrl' => null, 'trackId' => null];
-                }
 
                 return [
-                    'previewUrl' => $previewUrl,
+                    'previewUrl' => $this->cachePreview($item, $firstResult['preview'] ?? null),
                     'trackId' => $firstResult['id'] ?? null,
                 ];
             } catch (TooManyRequestsHttpException $e) {
@@ -88,7 +80,7 @@ class DeezerService
 
                 throw new RuntimeException('Preview lookup failed', 0, $e);
             }
-        });
+        }, $refresh ? \INF : null);
     }
 
     /**
@@ -277,35 +269,22 @@ class DeezerService
     /**
      * Get a preview URL for a known Deezer track ID.
      *
-     * Cached to avoid re-hitting Deezer on every "play" click: successful
-     * resolutions are cached for 2h, failures only briefly (60s) so a
-     * transient error can be retried soon without keeping a stale null
-     * cached for hours.
+     * Cache only within the validity of the provider's signed URL.
      */
-    public function getTrackPreviewById(int $trackId, ?int $owner = null): ?string
+    public function getTrackPreviewById(int $trackId, ?int $owner = null, bool $refresh = false): ?string
     {
         if (!$this->deezerAudioEnabled) {
             return null;
         }
 
-        $cacheKey = 'deezer_preview_v2_'.$trackId;
+        $cacheKey = 'deezer_preview_v3_'.$trackId;
 
         return $this->cache->get($cacheKey, function (ItemInterface $item) use ($trackId, $owner) {
             try {
                 $response = $this->httpClient->request('GET', self::DEEZER_API_BASE."/track/{$trackId}", [], $owner);
                 $data = $response->toArray(false);
 
-                $previewUrl = $data['preview'] ?? null;
-
-                if (empty($previewUrl)) {
-                    $item->expiresAfter(60);
-
-                    return null;
-                }
-
-                $item->expiresAfter(7200);
-
-                return $previewUrl;
+                return $this->cachePreview($item, $data['preview'] ?? null);
             } catch (TooManyRequestsHttpException $e) {
                 throw $e;
             } catch (Throwable $e) {
@@ -318,7 +297,45 @@ class DeezerService
 
                 return null;
             }
-        });
+        }, $refresh ? \INF : null);
+    }
+
+    public static function previewExpiresAt(?string $previewUrl): ?int
+    {
+        if (null === $previewUrl) {
+            return null;
+        }
+
+        parse_str((string) parse_url($previewUrl, \PHP_URL_QUERY), $params);
+        $token = $params['hdnea'] ?? $params['hdnts'] ?? null;
+        if (!\is_string($token) || 1 !== preg_match('/(?:^|~)exp=(\d{1,12})(?:~|$)/', $token, $match)) {
+            return null;
+        }
+
+        return (int) $match[1];
+    }
+
+    private function cachePreview(ItemInterface $item, mixed $previewUrl): ?string
+    {
+        if (!\is_string($previewUrl) || '' === $previewUrl) {
+            $item->expiresAfter(60);
+
+            return null;
+        }
+
+        $expiresAt = self::previewExpiresAt($previewUrl);
+        $ttl = null === $expiresAt
+            ? self::PREVIEW_CACHE_TTL
+            : min(self::PREVIEW_CACHE_TTL, $expiresAt - time() - self::PREVIEW_EXPIRY_MARGIN);
+        if ($ttl <= 0) {
+            $item->expiresAfter(5);
+
+            return null;
+        }
+
+        $item->expiresAfter($ttl);
+
+        return $previewUrl;
     }
 
     /**

@@ -359,15 +359,18 @@ final class VinylController extends AbstractController
     }
 
     #[Route('/deezer-preview/{trackId}', name: 'api_vinyls_deezer_preview', methods: ['GET'], requirements: ['trackId' => '\d+'])]
-    public function deezerPreview(int $trackId, #[CurrentUser] User $user): JsonResponse
+    public function deezerPreview(int $trackId, Request $request, #[CurrentUser] User $user): JsonResponse
     {
-        $previewUrl = $this->deezerService->getTrackPreviewById($trackId, $user->getId());
+        $previewUrl = $this->deezerService->getTrackPreviewById($trackId, $user->getId(), $request->query->getBoolean('refresh'));
 
         if (null === $previewUrl) {
             return $this->json(['error' => 'not_found', 'message' => 'Preview not available'], Response::HTTP_NOT_FOUND);
         }
 
-        return $this->json(['previewUrl' => $previewUrl], headers: ['Cache-Control' => 'private, no-store']);
+        return $this->json([
+            'previewUrl' => $previewUrl,
+            'expiresIn' => $this->previewExpiresIn($previewUrl),
+        ], headers: ['Cache-Control' => 'private, no-store']);
     }
 
     #[Route('/deezer-search', name: 'api_vinyls_deezer_search', methods: ['GET'])]
@@ -396,7 +399,7 @@ final class VinylController extends AbstractController
         }
 
         try {
-            $preview = $this->deezerService->searchTrackPreview($artist, $title, $user->getId());
+            $preview = $this->deezerService->searchTrackPreview($artist, $title, $user->getId(), $request->query->getBoolean('refresh'));
         } catch (TooManyRequestsHttpException $e) {
             throw $e;
         } catch (RuntimeException) {
@@ -408,7 +411,15 @@ final class VinylController extends AbstractController
         return $this->json([
             'trackId' => false === $trackId ? null : $trackId,
             'previewUrl' => $preview['previewUrl'],
+            'expiresIn' => $this->previewExpiresIn($preview['previewUrl']),
         ], headers: ['Cache-Control' => 'private, no-store']);
+    }
+
+    private function previewExpiresIn(?string $previewUrl): ?int
+    {
+        $expiresAt = DeezerService::previewExpiresAt($previewUrl);
+
+        return null === $expiresAt ? null : max(0, $expiresAt - time());
     }
 
     private function vinylResponse(Vinyl $vinyl): VinylResponse

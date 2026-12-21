@@ -73,3 +73,45 @@ it('keeps the available clip when the browser asks for another click', async () 
   expect(play).toHaveBeenCalledTimes(2);
   expect(apiClient.get).toHaveBeenCalledOnce();
 });
+
+it('opens the official player inside the bar when direct audio fails', async () => {
+  vi.spyOn(HTMLMediaElement.prototype, 'play').mockRejectedValue(new DOMException('Media unavailable', 'NotSupportedError'));
+  vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {});
+  vi.spyOn(HTMLMediaElement.prototype, 'load').mockImplementation(() => {});
+  vi.mocked(apiClient.get).mockResolvedValue({ data: {
+    previewUrl: 'https://cdnt-preview.dzcdn.net/example.mp3',
+    trackId: 3135556,
+  } });
+  render(<DeezerPreviewPlayer artist="Daft Punk" tracks={[{ position: 'A1', title: 'One More Time' }]} />);
+
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Lecture' })).toBeEnabled());
+  fireEvent.click(screen.getByRole('button', { name: 'Lecture' }));
+
+  const widget = await screen.findByTitle('Extrait Deezer - One More Time');
+  expect(widget).toHaveAttribute('src', 'https://widget.deezer.com/widget/dark/track/3135556');
+  expect(screen.queryByRole('button', { name: 'Lecture' })).not.toBeInTheDocument();
+});
+
+it('renews a link before trying to play it once its validity has elapsed', async () => {
+  const clock = vi.spyOn(Date, 'now').mockReturnValue(10_000);
+  const play = vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue();
+  vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {});
+  vi.spyOn(HTMLMediaElement.prototype, 'load').mockImplementation(() => {});
+  vi.mocked(apiClient.get)
+    .mockResolvedValueOnce({ data: { previewUrl: 'https://cdnt-preview.dzcdn.net/old.mp3', expiresIn: 15 } })
+    .mockResolvedValueOnce({ data: { previewUrl: 'https://cdnt-preview.dzcdn.net/new.mp3', expiresIn: 900 } });
+  const { container } = render(<DeezerPreviewPlayer artist="Daft Punk" tracks={[
+    { position: 'A1', title: 'One More Time', deezerTrackId: 3135556 },
+  ]} />);
+
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Lecture' })).toBeEnabled());
+  clock.mockReturnValue(26_000);
+  fireEvent.click(screen.getByRole('button', { name: 'Lecture' }));
+
+  expect(play).not.toHaveBeenCalled();
+  await waitFor(() => expect(container.querySelector('audio')).toHaveAttribute('src', 'https://cdnt-preview.dzcdn.net/new.mp3'));
+  expect(apiClient.get).toHaveBeenLastCalledWith('/api/vinyls/deezer-preview/3135556', expect.objectContaining({ params: { refresh: 1 } }));
+
+  fireEvent.click(screen.getByRole('button', { name: 'Lecture' }));
+  await screen.findByRole('button', { name: 'Pause' });
+});

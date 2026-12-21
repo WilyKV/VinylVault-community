@@ -10,10 +10,13 @@ import { CacheableResponsePlugin } from 'workbox-cacheable-response';
 // Precache the offline notice and the app icons.
 precacheAndRoute(self.__WB_MANIFEST);
 
-// API responses may contain private data. Never fall back to a previous session.
-registerRoute(({ url }) => url.pathname.startsWith('/api/'), new NetworkOnly());
+// Deezer also uses /api/ for ranged audio. Keep those requests in the browser's media loader.
+registerRoute(({ sameOrigin, url }) => sameOrigin && url.pathname.startsWith('/api/'), new NetworkOnly());
+self.addEventListener('install', (event) => {
+  event.waitUntil(self.skipWaiting());
+});
 self.addEventListener('activate', (event) => {
-  event.waitUntil(Promise.all([caches.delete('api-cache'), caches.delete('discogs-image-cache')]));
+  event.waitUntil(Promise.all([caches.delete('api-cache'), caches.delete('discogs-image-cache'), self.clients.claim()]));
 });
 
 registerRoute(
