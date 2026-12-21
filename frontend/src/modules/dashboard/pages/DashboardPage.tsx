@@ -11,7 +11,6 @@ import { RecommendedVinyls } from '@/modules/dashboard/components/RecommendedVin
 import { RecommendationWidget } from '@/modules/dashboard/components/RecommendationWidget';
 import { TrendingVinyls } from '@/modules/dashboard/components/TrendingVinyls';
 import { RecentAdditions } from '@/modules/dashboard/components/RecentAdditions';
-import { RecordStatus } from '@/shared/types/vinyl';
 
 interface DiscogsLoadPromptProps {
   label: string;
@@ -91,14 +90,6 @@ export default function DashboardPage() {
     <div className="space-y-6">
       <section className="space-y-5">
         <h2 className="text-xl font-bold">Ma collection</h2>
-        <div className="flex flex-wrap gap-3">
-          <button className="bg-amber-400 text-slate-950 font-semibold rounded-xl px-4 py-3" onClick={()=>openModal('scan')}>Scanner un vinyle</button>
-          <button className="bg-slate-800 border border-slate-600 rounded-xl px-4 py-3" onClick={()=>navigate('/collection')}>Parcourir</button>
-          {vinyls.some(v=>v.status===RecordStatus.OWNED) && <button className="bg-slate-800 border border-slate-600 rounded-xl px-4 py-3" onClick={()=>{
-            const owned=vinyls.filter(v=>v.status===RecordStatus.OWNED);
-            handleViewVinyl(owned[Math.floor(Math.random()*owned.length)]);
-          }}>Un disque au hasard</button>}
-        </div>
       <StatsBoard stats={stats} isLoading={statsLoading} />
 
       <StatsPreview stats={stats} onClick={() => navigate('/stats')} />

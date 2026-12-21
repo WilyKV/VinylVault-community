@@ -6,8 +6,8 @@ import { notify } from '@/shared/ui/globalToast';
 // In dev, use nginx Docker container directly (port 8094)
 const API_BASE_URL = import.meta.env.DEV ? 'http://localhost:8094' : (import.meta.env.VITE_API_URL || '');
 
-const browserHeaders = window.location.protocol === 'https:' &&
-  new URL(API_BASE_URL || '/', window.location.href).origin === window.location.origin
+const apiOrigin = new URL(API_BASE_URL || '/', window.location.href).origin;
+const browserHeaders = window.location.protocol === 'https:' && apiOrigin === window.location.origin
   ? { 'X-Requested-With': 'VinylVault' } : {};
 
 interface AxiosRequestConfigWithRetry extends InternalAxiosRequestConfig {
@@ -26,6 +26,10 @@ const apiClient: AxiosInstance = axios.create({
 // Request interceptor - add JWT token and handle method override for OVH
 apiClient.interceptors.request.use(
   (config) => {
+    if (new URL(apiClient.getUri(config), window.location.href).origin !== apiOrigin) {
+      throw new Error('Destination API invalide.');
+    }
+
     const token = getAccessToken();
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;

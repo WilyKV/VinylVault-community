@@ -60,6 +60,7 @@ export function DeezerBetaPlayer({ suggestedLink }: { suggestedLink?: string }) 
             className="w-full rounded-lg border-0"
             height={player.height}
             allow="encrypted-media"
+            referrerPolicy="no-referrer"
           />
           <button type="button" className="text-sm text-slate-200 underline" onClick={() => setPlayer(null)}>
             Fermer le lecteur

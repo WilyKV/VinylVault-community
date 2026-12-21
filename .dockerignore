@@ -8,11 +8,11 @@
 .vscode
 
 # Env / secrets (runtime env vars are injected by Coolify, never baked into the image)
-/.env
-.env.local
-.env.*.local
-backend/.env.local
-backend/.env.test
+**/.env
+**/.env.*
+!backend/.env
+**/.npmrc
+**/*.decrypt.private.php
 *.pem
 *.key
 

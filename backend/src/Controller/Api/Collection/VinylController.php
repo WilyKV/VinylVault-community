@@ -402,6 +402,8 @@ final class VinylController extends AbstractController
             return $this->json(['error' => 'deezer_unavailable'], Response::HTTP_SERVICE_UNAVAILABLE);
         }
 
-        return $this->json(['trackId' => $preview['trackId']]);
+        $trackId = filter_var($preview['trackId'], \FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+
+        return $this->json(['trackId' => false === $trackId ? null : $trackId], headers: ['Cache-Control' => 'private, no-store']);
     }
 }

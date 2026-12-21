@@ -12,6 +12,7 @@ import type { DiscogsRelease, DiscogsVideo } from '@/shared/types/discogs';
 import MaintenanceJournal from '@/shared/ui/MaintenanceJournal';
 import { useSubscription } from '@/shared/subscription/SubscriptionContext';
 import apiClient from '@/shared/api/client';
+import { notify } from '@/shared/ui/globalToast';
 
 interface VinylDetailModalProps {
   isOpen: boolean;
@@ -52,49 +53,50 @@ export function VinylDetailModal({ isOpen, onClose, vinyl, onSave, onDelete, onT
     rating: undefined as number | undefined,
   });
 
-  // Reset state when modal opens/closes
   useEffect(() => {
-    if (isOpen && vinyl) {
-      setFormData({
-        title: vinyl.title,
-        artist: vinyl.artist,
-        year: vinyl.year,
-        label: vinyl.label || '',
-        genre: vinyl.genre || '',
-        condition: vinyl.condition,
-        estimatedPrice: vinyl.estimatedPrice,
-        paidPrice: vinyl.paidPrice,
-        notes: vinyl.notes || '',
-        rating: vinyl.rating,
-      });
-      setIsEditing(false);
-      setCurrentVideoIndex(null);
+    if (!isOpen || !vinyl) return;
 
-      // Fetch Discogs data if we have a discogsId
-      if (vinyl.discogsId && discogsToken) {
-        fetchDiscogsData(vinyl.discogsId);
-      } else {
-        setDiscogsData(null);
-        resetPrices();
-      }
-    }
-  }, [isOpen, vinyl, discogsToken]);
+    setFormData({
+      title: vinyl.title,
+      artist: vinyl.artist,
+      year: vinyl.year,
+      label: vinyl.label || '',
+      genre: vinyl.genre || '',
+      condition: vinyl.condition,
+      estimatedPrice: vinyl.estimatedPrice,
+      paidPrice: vinyl.paidPrice,
+      notes: vinyl.notes || '',
+      rating: vinyl.rating,
+    });
+    setIsEditing(false);
+    setActiveTab('details');
+    setCurrentVideoIndex(null);
+    setDiscogsData(null);
+    resetPrices();
 
-  const fetchDiscogsData = async (releaseId: number) => {
-    setIsLoadingDiscogs(true);
-    try {
-      // Fetch release details via the backend Discogs proxy (never expose the raw token)
-      const response = await apiClient.get<DiscogsRelease>(`/api/discogs-proxy/releases/${releaseId}`);
-      setDiscogsData(response.data);
-
-      // Fetch prices using the shared hook
-      await fetchPrices(releaseId, discogsToken);
-    } catch (err) {
-      console.error('Error fetching Discogs data:', err);
-    } finally {
+    const releaseId = vinyl.discogsId;
+    if (!releaseId || !discogsToken) {
       setIsLoadingDiscogs(false);
+      return;
     }
-  };
+
+    const request = new AbortController();
+    setIsLoadingDiscogs(true);
+    void apiClient.get<DiscogsRelease>(`/api/discogs-proxy/releases/${releaseId}`, { signal: request.signal })
+      .then(({ data }) => {
+        if (request.signal.aborted) return;
+        setDiscogsData(data);
+        return fetchPrices(releaseId, discogsToken, request.signal);
+      })
+      .catch(() => {
+        if (!request.signal.aborted) setDiscogsData(null);
+      })
+      .finally(() => {
+        if (!request.signal.aborted) setIsLoadingDiscogs(false);
+      });
+
+    return () => request.abort();
+  }, [isOpen, vinyl, discogsToken, fetchPrices, resetPrices]);
 
   const playVideo = (index: number) => setCurrentVideoIndex(index);
   const stopVideo = () => setCurrentVideoIndex(null);
@@ -124,8 +126,8 @@ export function VinylDetailModal({ isOpen, onClose, vinyl, onSave, onDelete, onT
         tracks: vinyl.tracks,
       });
       setIsEditing(false);
-    } catch (err) {
-      console.error('Save error:', err);
+    } catch {
+      notify('Impossible d’enregistrer le vinyle.', 'error');
     } finally {
       setIsSaving(false);
     }
@@ -430,8 +432,17 @@ export function VinylDetailModal({ isOpen, onClose, vinyl, onSave, onDelete, onT
 
             {/* Tab Content: Details */}
             {activeTab === 'details' && (<>
-            <DeezerLink artist={vinyl.discogsId ? undefined : vinyl.artist} title={vinyl.discogsId ? undefined : vinyl.title} />
-            {!readOnly && privateDeezerBetaEnabled && <DeezerBetaPlayer key={vinyl.id} suggestedLink={vinyl.listenUrl} />}
+            {tracks.length > 0 && (
+              <VinylTracklist
+                key={vinyl.id}
+                tracklist={tracks.map(t => ({ position: t.position || '', title: t.title, duration: t.duration || '' }))}
+                previewArtist={readOnly ? undefined : vinyl.artist}
+              />
+            )}
+            {!readOnly && privateDeezerBetaEnabled && (
+              <DeezerBetaPlayer key={vinyl.id} suggestedLink={vinyl.listenUrl} />
+            )}
+            <DeezerLink artist={vinyl.artist} title={vinyl.title} />
             {isLoadingDiscogs ? (
               <div className="bg-slate-700/50 rounded-xl p-4 flex items-center justify-center">
                 <Loader2 className="w-5 h-5 animate-spin text-amber-500 mr-2" />
@@ -458,15 +469,6 @@ export function VinylDetailModal({ isOpen, onClose, vinyl, onSave, onDelete, onT
                 Rechercher sur Spotify
                 <ExternalLink className="w-4 h-4" />
               </a>
-            )}
-
-            {/* Tracklist - Vinyl Style */}
-            {tracks.length > 0 && (
-              <VinylTracklist
-                key={vinyl.id}
-                tracklist={tracks.map(t => ({ position: t.position || '', title: t.title, duration: t.duration || '' }))}
-                previewArtist={readOnly ? undefined : vinyl.artist}
-              />
             )}
 
             {/* Condition & Notes (Editing) */}
@@ -671,7 +673,7 @@ interface VinylTracklistProps {
 }
 
 export function VinylTracklist({ tracklist, previewArtist }: VinylTracklistProps) {
-  const [isOpen, setIsOpen] = useState(false);
+  const [isOpen, setIsOpen] = useState(Boolean(previewArtist));
   const [preview, setPreview] = useState<{ title: string; trackId?: number; loading: boolean }>();
   const previewRequest = useRef<AbortController | null>(null);
 
@@ -694,9 +696,13 @@ export function VinylTracklist({ tracklist, previewArtist }: VinylTracklistProps
         signal: request.signal,
         params: { artist: previewArtist, title },
       });
-      if (!request.signal.aborted) {
-        setPreview({ title, trackId: data.trackId ?? undefined, loading: false });
-      }
+      if (request.signal.aborted) return;
+      const { trackId } = data;
+      setPreview({
+        title,
+        trackId: trackId && Number.isSafeInteger(trackId) && trackId > 0 ? trackId : undefined,
+        loading: false,
+      });
     } catch {
       if (!request.signal.aborted) setPreview({ title, loading: false });
     }
@@ -706,11 +712,11 @@ export function VinylTracklist({ tracklist, previewArtist }: VinylTracklistProps
     <button
       type="button"
       onClick={() => void loadPreview(title)}
-      aria-label={`Chercher un extrait Deezer pour ${title}`}
-      title="Extrait Deezer"
-      className="shrink-0 rounded p-1 text-purple-300 hover:bg-slate-700 focus-visible:outline focus-visible:outline-purple-300"
+      aria-label={`Écouter 30 secondes de ${title} sur Deezer`}
+      className="inline-flex min-h-8 shrink-0 items-center gap-1 rounded-md bg-purple-900/30 px-2 text-xs font-medium text-purple-200 hover:bg-purple-900/60 focus-visible:outline focus-visible:outline-purple-300"
     >
       <Play className="size-3.5" aria-hidden="true" />
+      30 s
     </button>
   );
 
@@ -745,6 +751,8 @@ export function VinylTracklist({ tracklist, previewArtist }: VinylTracklistProps
     <div className="bg-gradient-to-br from-slate-800 to-slate-900 rounded-xl border border-slate-700/50 overflow-hidden">
       {/* Collapsible Header */}
       <button
+        type="button"
+        aria-expanded={isOpen}
         onClick={() => {
           if (isOpen) closePreview();
           setIsOpen(!isOpen);
@@ -755,7 +763,7 @@ export function VinylTracklist({ tracklist, previewArtist }: VinylTracklistProps
           <div className="w-5 h-5 rounded-full bg-gradient-to-br from-slate-600 to-slate-800 border-2 border-slate-500 flex items-center justify-center">
             <div className="w-1.5 h-1.5 rounded-full bg-amber-500" />
           </div>
-          <span className="text-white font-medium text-sm">{tracklist.length} pistes</span>
+          <span className="text-white font-medium text-sm">{previewArtist ? 'Extraits Deezer' : `${tracklist.length} pistes`}</span>
         </div>
         <ChevronDown className={`w-4 h-4 text-slate-400 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
       </button>
@@ -775,7 +783,7 @@ export function VinylTracklist({ tracklist, previewArtist }: VinylTracklistProps
               ))}
             </div>
           ) : (
-            <div className={`grid gap-2 ${groupedTracks.length === 2 ? 'grid-cols-2' : groupedTracks.length === 3 ? 'grid-cols-3' : 'grid-cols-2'}`}>
+            <div className={`grid gap-2 ${previewArtist ? 'sm:grid-cols-2' : groupedTracks.length === 3 ? 'grid-cols-3' : 'grid-cols-2'}`}>
               {groupedTracks.map(({ side, tracks }) => (
                 <div key={side} className="bg-slate-900/60 rounded-lg p-2 border border-slate-700/30">
                   <div className="flex items-center gap-1.5 mb-1.5 pb-1.5 border-b border-slate-700/50">
@@ -786,7 +794,7 @@ export function VinylTracklist({ tracklist, previewArtist }: VinylTracklistProps
                   </div>
                   <div className="space-y-0.5">
                     {tracks.map((track, i) => (
-                      <div key={i} className="flex items-start gap-1 text-xs py-0.5">
+                      <div key={i} className="flex items-center gap-1 text-xs py-0.5">
                         <span className="text-amber-500/70 font-mono shrink-0 w-4">{track.position.replace(/^[A-Za-z]+/, '')}</span>
                         <span className="flex-1 truncate leading-tight text-slate-400">{track.title}</span>
                         {previewButton(track.title)}
@@ -811,6 +819,7 @@ export function VinylTracklist({ tracklist, previewArtist }: VinylTracklistProps
                   title={`Lecteur officiel Deezer - ${preview.title}`}
                   height={150}
                   allow="encrypted-media"
+                  referrerPolicy="no-referrer"
                   className="w-full rounded-lg border-0"
                 />
               ) : (

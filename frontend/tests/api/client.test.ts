@@ -1,9 +1,20 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { getErrorMessage, isApiError } from '@/api/client';
+import apiClient, { getErrorMessage, isApiError } from '@/api/client';
 import type { AxiosError } from 'axios';
 
-// We test the helper functions exported from client.ts
-// The axios instance itself is tested indirectly via hook tests
+it('only dispatches requests to the configured API origin', async () => {
+  const adapter = vi.fn(async (config) => ({
+    config,
+    data: {},
+    status: 200,
+    statusText: 'OK',
+    headers: {},
+  }));
+  await expect(apiClient.get('/api/health', { adapter })).resolves.toHaveProperty('status', 200);
+  await expect(apiClient.get('https://outside.example.invalid/api/health', { adapter }))
+    .rejects.toThrow('Destination API invalide.');
+  expect(adapter).toHaveBeenCalledOnce();
+});
 
 describe('getErrorMessage', () => {
   beforeEach(() => {

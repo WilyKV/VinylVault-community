@@ -113,7 +113,8 @@ RUN mkdir -p var/cache var/log public/uploads config/jwt \
     && chown -R www-data:www-data /var/www/html/backend
 
 COPY docker/php/entrypoint-prod.sh /usr/local/bin/entrypoint-prod.sh
-RUN chmod +x /usr/local/bin/entrypoint-prod.sh
+RUN sed -i 's/\r$//' /usr/local/bin/entrypoint-prod.sh \
+    && chmod +x /usr/local/bin/entrypoint-prod.sh
 
 ENV APP_ENV=prod \
     APP_DEBUG=0

@@ -10,7 +10,7 @@ interface UseDiscogsPricesReturn {
   priceStats: PriceStats | null;
   isLoading: boolean;
   error: string | null;
-  fetchPrices: (releaseId: number, discogsToken?: string) => Promise<void>;
+  fetchPrices: (releaseId: number, discogsToken?: string, signal?: AbortSignal) => Promise<void>;
   reset: () => void;
 }
 
@@ -29,7 +29,7 @@ export function useDiscogsPrices(): UseDiscogsPricesReturn {
     setIsLoading(false);
   }, []);
 
-  const fetchPrices = useCallback(async (releaseId: number, discogsToken?: string) => {
+  const fetchPrices = useCallback(async (releaseId: number, discogsToken?: string, signal?: AbortSignal) => {
     if (!discogsToken) {
       return;
     }
@@ -38,7 +38,8 @@ export function useDiscogsPrices(): UseDiscogsPricesReturn {
     setError(null);
 
     try {
-      const response = await apiClient.get(`/api/discogs-proxy/marketplace/stats/${releaseId}`);
+      const response = await apiClient.get(`/api/discogs-proxy/marketplace/stats/${releaseId}`, { signal });
+      if (signal?.aborted) return;
       const data = response.data;
 
       if (data.lowest_price) {
@@ -47,11 +48,10 @@ export function useDiscogsPrices(): UseDiscogsPricesReturn {
           currency: data.lowest_price.currency || 'EUR',
         });
       }
-    } catch (err) {
-      console.error('Price fetch error:', err);
-      setError('Erreur lors de la récupération des prix');
+    } catch {
+      if (!signal?.aborted) setError('Erreur lors de la récupération des prix');
     } finally {
-      setIsLoading(false);
+      if (!signal?.aborted) setIsLoading(false);
     }
   }, []);
 
