@@ -1,10 +1,18 @@
 import { ArrowDown, ArrowRight, AudioLines, Disc3, GitFork, LockKeyhole, ScanLine, Terminal } from 'lucide-react';
-import { Link } from 'react-router';
+import { Link, Navigate, useSearchParams } from 'react-router';
 import { DiscogsNotice } from '@/shared/ui/DiscogsCredit';
 
 const source = 'https://github.com/WilyKV/VinylVault-community';
 
 export function LandingPage() {
+  const [params] = useSearchParams();
+  if (params.get('source') === 'shortcut' && params.get('action') === 'scan') {
+    return <Navigate to="/app?action=scan&source=shortcut" replace />;
+  }
+  if (params.get('source') === 'pwa') {
+    return <Navigate to="/app?source=pwa" replace />;
+  }
+
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100">
       <header className="border-b border-white/10">

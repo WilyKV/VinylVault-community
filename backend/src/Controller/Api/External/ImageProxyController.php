@@ -98,7 +98,7 @@ final class ImageProxyController extends AbstractController
             $headers = [
                 'X-Content-Type-Options' => 'nosniff',
                 'Content-Type' => $contentType,
-                'Cache-Control' => 'public, max-age=86400', // Cache for 24 hours
+                'Cache-Control' => 'private, max-age=3600',
             ];
 
             $origin = $request->headers->get('Origin');

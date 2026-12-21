@@ -44,7 +44,7 @@ export default defineConfig(({ mode }) => {
           display: 'standalone',
           orientation: 'portrait',
           scope: '/',
-          start_url: '/?source=pwa',
+          start_url: '/app?source=pwa',
           id: '/',
           categories: ['music', 'entertainment', 'lifestyle'],
           icons: [
@@ -71,7 +71,7 @@ export default defineConfig(({ mode }) => {
               name: 'Scanner un vinyle',
               short_name: 'Scanner',
               description: 'Ajouter un vinyle via le scanner',
-              url: '/?action=scan&source=shortcut',
+              url: '/app?action=scan&source=shortcut',
               icons: [{ src: '/pwa-192x192.png', sizes: '192x192', type: 'image/png', purpose: 'any' }],
             },
             {

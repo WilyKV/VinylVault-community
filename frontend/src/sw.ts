@@ -13,7 +13,7 @@ precacheAndRoute(self.__WB_MANIFEST);
 // API responses may contain private data. Never fall back to a previous session.
 registerRoute(({ url }) => url.pathname.startsWith('/api/'), new NetworkOnly());
 self.addEventListener('activate', (event) => {
-  event.waitUntil(caches.delete('api-cache'));
+  event.waitUntil(Promise.all([caches.delete('api-cache'), caches.delete('discogs-image-cache')]));
 });
 
 registerRoute(
@@ -37,16 +37,10 @@ registerRoute(
   })
 );
 
-// Discogs images - Cache First
+// Fetch current covers from the provider. The API caches release metadata separately.
 registerRoute(
-  /^https?:\/\/(i\.discogs\.com|img\.discogs\.com)\/.*/i,
-  new CacheFirst({
-    cacheName: 'discogs-image-cache',
-    plugins: [
-      new CacheableResponsePlugin({ statuses: [0, 200] }),
-      new ExpirationPlugin({ maxEntries: 300, maxAgeSeconds: 2592000 }),
-    ],
-  })
+  /^https:\/\/(i\.discogs\.com|img\.discogs\.com)\//i,
+  new NetworkOnly({ fetchOptions: { cache: 'no-store' } })
 );
 
 // JS/CSS - Stale While Revalidate
@@ -80,7 +74,7 @@ self.addEventListener('push', (event) => {
       body: data.body || '',
       icon: '/pwa-192x192.png',
       badge: '/pwa-192x192.png',
-      data: { url: data.url || '/' },
+      data: { url: data.url || '/app' },
     };
 
     event.waitUntil(self.registration.showNotification(title, options));
@@ -97,7 +91,7 @@ self.addEventListener('push', (event) => {
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
 
-  const url = event.notification.data?.url || '/';
+  const url = event.notification.data?.url || '/app';
 
   event.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clients) => {
