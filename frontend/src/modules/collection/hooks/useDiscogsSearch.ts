@@ -47,6 +47,14 @@ export interface DiscogsRelease {
   num_for_sale?: number;
 }
 
+export type BarcodeIssue = 'invalid' | 'not-found' | 'unavailable';
+
+const barcodeIssueMessages: Record<BarcodeIssue, string> = {
+  invalid: 'Code invalide',
+  'not-found': 'Code non trouvé',
+  unavailable: 'Recherche indisponible',
+};
+
 interface UseDiscogsSearchReturn {
   searchResults: DiscogsSearchResult[];
   selectedRelease: DiscogsRelease | null;
@@ -55,6 +63,7 @@ interface UseDiscogsSearchReturn {
   selectCatalogueRelease: (release: CatalogueRelease) => void;
   isSearching: boolean;
   error: string | null;
+  barcodeIssue: BarcodeIssue | null;
   searchByQuery: (query: string) => Promise<void>;
   searchByBarcode: (barcode: string) => Promise<void>;
   selectRelease: (result: DiscogsSearchResult) => Promise<void>;
@@ -136,7 +145,7 @@ export function useDiscogsSearch(catalogueBeta = false): UseDiscogsSearchReturn 
   const [communityResult, setCommunityResult] = useState<CommunityVinylResult | null>(null);
   const [catalogueMatches, setCatalogueMatches] = useState<CatalogueRelease[]>([]);
   const [isSearching, setIsSearching] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<{ message: string; barcodeIssue?: BarcodeIssue } | null>(null);
 
   const reset = useCallback(() => {
     setSearchResults([]);
@@ -169,10 +178,10 @@ export function useDiscogsSearch(catalogueBeta = false): UseDiscogsSearchReturn 
       if (data.results?.length > 0) {
         setSearchResults(filterAndDeduplicateResults(data.results));
       } else {
-        setError('Aucun résultat trouvé');
+        setError({ message: 'Aucun résultat trouvé' });
       }
     } catch {
-      setError('Erreur lors de la recherche');
+      setError({ message: 'Erreur lors de la recherche' });
     } finally {
       setIsSearching(false);
     }
@@ -200,20 +209,22 @@ export function useDiscogsSearch(catalogueBeta = false): UseDiscogsSearchReturn 
   }, []);
 
   const searchByBarcode = useCallback(async (barcode: string) => {
+    reset();
+    if (!/^[0-9]{8,14}$/.test(barcode)) {
+      setError({ message: barcodeIssueMessages.invalid, barcodeIssue: 'invalid' });
+      return;
+    }
     setIsSearching(true);
-    setError(null);
 
     try {
       if (catalogueBeta) {
-        setCatalogueMatches([]);
-        setCommunityResult(null);
         const releases = await catalogueApi.search({ barcode });
         if (releases.length === 1) {
           selectCatalogueRelease(releases[0]);
         } else if (releases.length > 1) {
           setCatalogueMatches(releases);
         } else {
-          setError('Ce code-barres ne figure pas encore dans le catalogue VinylVault.');
+          setError({ message: barcodeIssueMessages['not-found'], barcodeIssue: 'not-found' });
         }
         return;
       }
@@ -236,13 +247,13 @@ export function useDiscogsSearch(catalogueBeta = false): UseDiscogsSearchReturn 
         }
       }
 
-      setError(`Aucun résultat pour le code-barres: ${barcode}`);
+      setError({ message: barcodeIssueMessages['not-found'], barcodeIssue: 'not-found' });
     } catch {
-      setError('Erreur de connexion');
+      setError({ message: barcodeIssueMessages.unavailable, barcodeIssue: 'unavailable' });
     } finally {
       setIsSearching(false);
     }
-  }, [catalogueBeta, selectCatalogueRelease]);
+  }, [catalogueBeta, reset, selectCatalogueRelease]);
 
   const selectRelease = useCallback(async (result: DiscogsSearchResult) => {
     setIsSearching(true);
@@ -253,7 +264,7 @@ export function useDiscogsSearch(catalogueBeta = false): UseDiscogsSearchReturn 
       const data: DiscogsRelease = response.data;
       setSelectedRelease(data);
     } catch {
-      setError('Impossible de récupérer les détails');
+      setError({ message: 'Impossible de récupérer les détails' });
     } finally {
       setIsSearching(false);
     }
@@ -266,7 +277,8 @@ export function useDiscogsSearch(catalogueBeta = false): UseDiscogsSearchReturn 
     catalogueMatches,
     selectCatalogueRelease,
     isSearching,
-    error,
+    error: error?.message ?? null,
+    barcodeIssue: error?.barcodeIssue ?? null,
     searchByQuery,
     searchByBarcode,
     selectRelease,

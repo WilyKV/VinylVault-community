@@ -8,8 +8,6 @@ interface UnifiedScanModeProps {
   onBarcodeSubmit: (barcode: string) => void;
   onBarcodeDetected: (barcode: string) => void;
   onCancel: () => void;
-  onOpenManualSearch?: () => void;
-  onRetry: () => void;
   isSearching: boolean;
   searchResults: Array<{ id: number; title: string; thumb: string; year?: string; label?: string[] }>;
   onSelectResult: (result: { id: number; title: string; thumb: string }) => void;
@@ -18,30 +16,17 @@ interface UnifiedScanModeProps {
 
 export function UnifiedScanMode({
   onBarcodeSubmit, onBarcodeDetected,
-  onCancel, onOpenManualSearch, onRetry, isSearching, searchResults, onSelectResult, error
+  onCancel, isSearching, searchResults, onSelectResult, error
 }: UnifiedScanModeProps) {
-  const [hasSearched, setHasSearched] = useState(false);
   const [manualBarcode, setManualBarcode] = useState('');
   const [cameraError, setCameraError] = useState<string | null>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const scanningRef = useRef(false);
+  const showCamera = !isSearching && searchResults.length === 0 && !error;
 
-  // Track search attempts to show retry options
   useEffect(() => {
-    if (!isSearching && (searchResults.length > 0 || error)) {
-      setHasSearched(true);
-    }
-  }, [isSearching, searchResults, error]);
-
-  const handleRetry = () => {
-    setHasSearched(false);
-    setManualBarcode('');
-    onRetry();
-  };
-
-  // Initialize camera when component mounts
-  useEffect(() => {
+    if (!showCamera) return;
     let mounted = true;
     let readerControls: IScannerControls | undefined;
 
@@ -90,11 +75,15 @@ export function UnifiedScanMode({
 
       const startFallback = async () => {
         try {
-          const { BrowserMultiFormatOneDReader } = await import('@zxing/browser');
+          const [{ BrowserMultiFormatReader }, { BarcodeFormat }] = await Promise.all([
+            import('@zxing/browser'), import('@zxing/library'),
+          ]);
           if (!mounted || !scanningRef.current) return;
-          readerControls = await new BrowserMultiFormatOneDReader().decodeFromVideoElement(video, (result, _error, controls) => {
+          const reader = new BrowserMultiFormatReader();
+          reader.possibleFormats = [BarcodeFormat.EAN_13, BarcodeFormat.EAN_8, BarcodeFormat.UPC_A, BarcodeFormat.UPC_E, BarcodeFormat.QR_CODE];
+          readerControls = await reader.decodeFromVideoElement(video, (result, _error, controls) => {
             const barcode = result?.getText();
-            if (mounted && scanningRef.current && barcode && /^[0-9]{8,14}$/.test(barcode)) {
+            if (mounted && scanningRef.current && barcode) {
               scanningRef.current = false;
               controls.stop();
               onBarcodeDetected(barcode);
@@ -113,13 +102,13 @@ export function UnifiedScanMode({
 
       try {
         const BarcodeDetectorClass = (window as unknown as { BarcodeDetector: new (options: { formats: string[] }) => { detect: (source: HTMLVideoElement) => Promise<Array<{ rawValue: string }>> } }).BarcodeDetector;
-        const detector = new BarcodeDetectorClass({ formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e'] });
+        const detector = new BarcodeDetectorClass({ formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'qr_code'] });
 
         const detect = async () => {
           if (!videoRef.current || !scanningRef.current || !mounted) return;
           try {
             const barcodes = await detector.detect(videoRef.current);
-            if (barcodes.length > 0 && mounted) {
+            if (barcodes.length > 0 && mounted && scanningRef.current) {
               scanningRef.current = false;
               onBarcodeDetected(barcodes[0].rawValue);
               return;
@@ -144,12 +133,18 @@ export function UnifiedScanMode({
         streamRef.current = null;
       }
     };
-  }, [onBarcodeDetected]);
+  }, [onBarcodeDetected, showCamera]);
+
+  const submitCode = () => {
+    if (isSearching) return;
+    scanningRef.current = false;
+    onBarcodeSubmit(manualBarcode);
+  };
 
   return (
     <div className="space-y-4">
       {/* Camera view */}
-      <div className="relative bg-black rounded-lg overflow-hidden aspect-[4/3]">
+      {showCamera && <div className="relative bg-black rounded-lg overflow-hidden aspect-[4/3]">
         <video ref={videoRef} className="absolute inset-0 w-full h-full object-cover" playsInline muted autoPlay />
         <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
           <div className="w-3/4 h-24 border-2 border-amber-500 rounded-lg bg-amber-500/10" />
@@ -162,10 +157,10 @@ export function UnifiedScanMode({
             </div>
           </div>
         )}
-      </div>
+      </div>}
 
       {/* Barcode controls */}
-      <p className="text-center text-slate-400 text-sm">Placez le code-barres dans le cadre</p>
+      {showCamera && <p className="text-center text-slate-300 text-sm">Place le code-barres ou le QR code dans le cadre.</p>}
       <div className="flex gap-2">
         <input
           type="text"
@@ -174,10 +169,10 @@ export function UnifiedScanMode({
           value={manualBarcode}
           onChange={e => setManualBarcode(e.target.value)}
           placeholder="Ou entrez le code-barres..."
-          className="flex-1 px-3 py-2 bg-slate-700 border border-slate-600 rounded-lg text-white text-sm placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-500"
-          onKeyDown={e => e.key === 'Enter' && onBarcodeSubmit(manualBarcode)}
+          className="min-w-0 flex-1 px-3 py-2 bg-slate-700 border border-slate-600 rounded-lg text-white text-sm placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-500"
+          onKeyDown={e => e.key === 'Enter' && submitCode()}
         />
-        <button type="button" aria-label="Rechercher le code-barres" onClick={() => onBarcodeSubmit(manualBarcode)} className="px-4 py-2 bg-amber-600 hover:bg-amber-700 rounded-lg transition-colors">
+        <button type="button" aria-label="Rechercher le code-barres" onClick={submitCode} disabled={isSearching} className="px-4 py-2 bg-amber-600 hover:bg-amber-700 rounded-lg transition-colors disabled:opacity-50">
           <Search className="w-5 h-5 text-white" />
         </button>
       </div>
@@ -185,34 +180,7 @@ export function UnifiedScanMode({
       {/* Search results */}
       {error && <ErrorMessage message={error} />}
 
-      {/* No results message with retry options */}
-      {hasSearched && !isSearching && searchResults.length === 0 && !error && (
-        <div className="space-y-3">
-          <div className="bg-amber-900/30 border border-amber-700/50 rounded-lg p-4 text-center">
-            <AlertCircle className="w-8 h-8 text-amber-400 mx-auto mb-2" />
-            <p className="text-amber-200 font-medium mb-1">Aucun résultat trouvé</p>
-            <p className="text-amber-300/70 text-sm">Aucun disque ne correspond à ce code-barres.</p>
-          </div>
-          <div className="grid grid-cols-2 gap-2">
-            <button
-              onClick={handleRetry}
-              className="flex items-center justify-center gap-2 py-2.5 bg-amber-600 hover:bg-amber-700 text-white rounded-lg transition-colors font-medium"
-            >
-              <Camera className="w-4 h-4" />
-              Réessayer
-            </button>
-            {onOpenManualSearch && (
-              <button
-                onClick={onOpenManualSearch}
-                className="flex items-center justify-center gap-2 py-2.5 bg-slate-600 hover:bg-slate-500 text-white rounded-lg transition-colors font-medium"
-              >
-                <Search className="w-4 h-4" />
-                Recherche manuelle
-              </button>
-            )}
-          </div>
-        </div>
-      )}
+      {isSearching && <p role="status" className="text-center text-sm text-slate-300">Recherche du vinyle…</p>}
 
       <SearchResultsList results={searchResults} onSelect={onSelectResult} isSearching={isSearching} />
 

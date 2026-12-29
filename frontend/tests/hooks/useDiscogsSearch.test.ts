@@ -192,9 +192,29 @@ describe('useDiscogsSearch', () => {
     });
 
     await waitFor(() => {
-      expect(result.current.error).toBeTruthy();
-      expect(result.current.error).toContain('9999999999');
+      expect(result.current.error).toBe('Code non trouvé');
+      expect(result.current.barcodeIssue).toBe('not-found');
       expect(communityVinylApi.findByBarcode).not.toHaveBeenCalled();
     });
+  });
+
+  it('rejects a QR code containing a link before contacting Discogs', async () => {
+    const { result } = renderHook(() => useDiscogsSearch());
+
+    await act(async () => result.current.searchByBarcode('https://example.com/record'));
+
+    expect(apiClient.get).not.toHaveBeenCalled();
+    expect(result.current.error).toBe('Code invalide');
+    expect(result.current.barcodeIssue).toBe('invalid');
+  });
+
+  it('distinguishes a failed lookup from an unknown barcode', async () => {
+    vi.mocked(apiClient.get).mockRejectedValue(new Error('Network error'));
+    const { result } = renderHook(() => useDiscogsSearch());
+
+    await act(async () => result.current.searchByBarcode('0123456789012'));
+
+    expect(result.current.error).toBe('Recherche indisponible');
+    expect(result.current.barcodeIssue).toBe('unavailable');
   });
 });

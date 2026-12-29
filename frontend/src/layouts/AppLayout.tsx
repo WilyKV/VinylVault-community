@@ -110,7 +110,7 @@ export function AppLayout() {
     fetchStats,
     discogsToken,
   } = useVinylData();
-  const [initialBarcode, setInitialBarcode] = useState<string>();
+  const [initialBarcode, setInitialBarcode] = useState<string | null>();
 
   // Handle OAuth & Stripe callback redirects
   useEffect(() => {
@@ -377,7 +377,7 @@ export function AppLayout() {
         editingVinyl={editingVinyl}
         discogsToken={discogsToken}
         initialBarcode={initialBarcode}
-        onOpenScanner={initialBarcode ? undefined : () => {
+        onOpenScanner={initialBarcode !== undefined ? undefined : () => {
           setSelectedTrendingReleaseId(undefined);
           openModal('scan');
         }}

@@ -31,7 +31,8 @@ interface AddVinylModalProps {
   catalogueBeta?: boolean;
   catalogueCheck?: CatalogueCheck;
   onRefreshCatalogue?: () => Promise<void>;
-  initialBarcode?: string;
+  /** Provided after a scan. Null starts a manual entry without a code. */
+  initialBarcode?: string | null;
   onContributed?: () => void;
 }
 
@@ -128,7 +129,7 @@ export function AddVinylModal({
       paidPrice: undefined,
       notes: '',
       discogsId: undefined,
-      barcode: initialBarcode,
+      barcode: initialBarcode ?? undefined,
       tracks: [],
     });
     setSearchQuery('');
@@ -266,8 +267,10 @@ export function AddVinylModal({
 
   if (!isOpen) return null;
 
-  const choosingBetaAction = catalogueBeta && !editingVinyl && !hasSelectedResult && !initialBarcode;
-  const closeFromForm = Boolean(editingVinyl || initialBarcode);
+  const fromScan = initialBarcode !== undefined;
+  const choosingBetaAction = catalogueBeta && !editingVinyl && !hasSelectedResult && !fromScan;
+  const showSearch = !catalogueBeta && !editingVinyl && !hasSelectedResult && !fromScan;
+  const closeFromForm = Boolean(editingVinyl) || fromScan;
 
   return (
     <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 p-4" onClick={onClose}>
@@ -306,7 +309,7 @@ export function AddVinylModal({
             </div>
           )}
           {/* Search Only Mode - Show only search bar initially */}
-          {choosingBetaAction ? null : !catalogueBeta && discogsToken && !editingVinyl && !hasSelectedResult ? (
+          {choosingBetaAction ? null : showSearch && discogsToken ? (
             <div className="space-y-4">
               <div className="text-center py-4">
                 <Disc3 className="w-16 h-16 text-amber-500 mx-auto mb-4" />
@@ -390,7 +393,7 @@ export function AddVinylModal({
                 </button>
               </div>
             </div>
-          ) : !catalogueBeta && !discogsToken && !editingVinyl && !hasSelectedResult ? (
+          ) : showSearch ? (
             /* Connect to Discogs Mode - When user is not connected */
             <div className="space-y-4 py-8 text-center">
               {catalogueCheck ? <CollectionSourceStatus check={catalogueCheck} onRefresh={onRefreshCatalogue} /> : (
@@ -422,7 +425,7 @@ export function AddVinylModal({
           ) : (
             /* Full Form Mode - After selecting a result or editing */
             <form onSubmit={handleSubmit} className="space-y-4">
-              {catalogueBeta && !editingVinyl && (
+              {!editingVinyl && (catalogueBeta || fromScan) && (
                 <div className="rounded-xl border border-slate-600 p-3 space-y-3">
                   <CatalogueBarcodeField
                     value={formData.barcode ?? ''}
@@ -433,7 +436,7 @@ export function AddVinylModal({
                       setFormData(prev => ({ ...prev, barcode: barcode || undefined }));
                     }}
                   />
-                  {!formData.catalogueReleaseId && <label className="flex items-start gap-2 text-sm text-slate-200">
+                  {catalogueBeta && !formData.catalogueReleaseId && <label className="flex items-start gap-2 text-sm text-slate-200">
                     <input type="checkbox" className="mt-1" checked={contribute} onChange={(event) => { setConfirmed(false); setContribute(event.target.checked); }} />
                     <span>Proposer aussi cette fiche au catalogue partagé. Je saisis des informations relevées sur le disque ou son emballage.</span>
                   </label>}

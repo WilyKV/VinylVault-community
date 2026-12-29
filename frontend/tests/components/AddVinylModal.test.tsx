@@ -102,6 +102,14 @@ describe('AddVinylModal', () => {
     });
   });
 
+  it.each(['0123456789012', null])('opens the manual form directly after a scan (%s)', initialBarcode => {
+    render(<AddVinylModal {...defaultProps} discogsToken="connected" initialBarcode={initialBarcode} />);
+
+    expect(screen.getByLabelText('Code-barres')).toHaveValue(initialBarcode ?? '');
+    expect(screen.queryByPlaceholderText('Artiste, album...')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Ajouter' })).toBeInTheDocument();
+  });
+
   describe('close button', () => {
     it('should call onClose when close button (X) is clicked', () => {
       // Arrange

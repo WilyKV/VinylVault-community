@@ -1,5 +1,5 @@
-import { useState, useEffect, useCallback } from 'react';
-import { X, Search, Loader2, Zap } from 'lucide-react';
+import { useState, useEffect, useCallback, useRef } from 'react';
+import { X, Search, Loader2, Zap, ScanLine, Plus } from 'lucide-react';
 import type { CreateVinylRequest, UpdateVinylRequest, Track, DuplicateCheckResponse, VinylRecord } from '@/shared/types/vinyl';
 import { RecordStatus } from '@/shared/types/vinyl';
 import { useDiscogsSearch } from '@/modules/collection/hooks/useDiscogsSearch';
@@ -12,6 +12,7 @@ import { ReleaseResultMode } from './ReleaseResultMode';
 import { QuickEditForm } from './QuickEditForm';
 import { CommunityResultMode } from './ScanDetails';
 import { CollectionSourceStatus, type CatalogueCheck } from './CollectionSourceStatus';
+import { useFocusTrap } from '@/shared/hooks/useFocusTrap';
 
 interface ScanVinylModalProps {
   isOpen: boolean;
@@ -24,7 +25,7 @@ interface ScanVinylModalProps {
   catalogueBeta?: boolean;
   catalogueCheck?: CatalogueCheck;
   onRefreshCatalogue?: () => Promise<void>;
-  onAddFromBarcode?: (barcode: string) => void;
+  onAddFromBarcode?: (barcode: string | null) => void;
 }
 
 type ModalMode = 'chooseDestination' | 'scan' | 'result' | 'quickEdit';
@@ -33,6 +34,8 @@ export function ScanVinylModal({
   isOpen, onClose, onSave, onUpdate, onOpenManualSearch, discogsToken, initialReleaseId,
   catalogueBeta = false, catalogueCheck, onRefreshCatalogue, onAddFromBarcode,
 }: ScanVinylModalProps) {
+  const modalRef = useRef<HTMLDivElement>(null);
+  useFocusTrap(modalRef, isOpen, { onEscape: onClose });
   // UI State
   const [mode, setMode] = useState<ModalMode>('scan');
   const [isSaving, setIsSaving] = useState(false);
@@ -65,6 +68,7 @@ export function ScanVinylModal({
     selectCatalogueRelease,
     isSearching,
     error: searchError,
+    barcodeIssue,
     searchByBarcode,
     selectRelease,
     reset: resetSearch,
@@ -159,16 +163,11 @@ export function ScanVinylModal({
     resetPrices();
   }, [resetSearch, resetPrices]);
 
-  const handleBarcodeDetected = useCallback(async (barcode: string) => {
-    setScannedBarcode(barcode);
-    await searchByBarcode(barcode);
-  }, [searchByBarcode]);
-
-  const handleBarcodeSubmit = useCallback((barcode: string) => {
-    if (barcode.trim()) {
-      setScannedBarcode(barcode.trim());
-      searchByBarcode(barcode.trim());
-    }
+  const lookupBarcode = useCallback((barcode: string) => {
+    const code = barcode.replace(/\s/g, '');
+    setScannedBarcode(code);
+    setDuplicateStatus(null);
+    void searchByBarcode(code);
   }, [searchByBarcode]);
 
   const handleSelectResult = useCallback(async (result: { id: number; title: string; thumb: string }) => {
@@ -404,11 +403,11 @@ export function ScanVinylModal({
 
   return (
     <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-50 p-4" onClick={onClose}>
-      <div className="bg-slate-800 rounded-xl w-full max-w-lg md:max-w-xl lg:max-w-2xl max-h-[90vh] overflow-hidden flex flex-col" onClick={(e) => e.stopPropagation()}>
+      <div ref={modalRef} role="dialog" aria-modal="true" aria-labelledby="scan-vinyl-heading" className="bg-slate-800 rounded-xl w-full max-w-lg md:max-w-xl lg:max-w-2xl max-h-[90vh] overflow-hidden flex flex-col" onClick={(e) => e.stopPropagation()}>
         {/* Header */}
         <div className="flex items-center justify-between p-4 border-b border-slate-700">
           <div className="flex items-center gap-2">
-            <h2 className="text-xl font-semibold text-white">
+            <h2 id="scan-vinyl-heading" className="text-xl font-semibold text-white">
               {mode === 'chooseDestination' ? 'Scan en série' : mode === 'result' ? 'Ajouter ce vinyle' : 'Scanner un vinyle'}
             </h2>
             {batchStatus && batchCount > 0 && (
@@ -487,6 +486,38 @@ export function ScanVinylModal({
               )}
               <button type="button" onClick={resetSearch} className="block text-slate-300 underline">Revenir au scan</button>
             </div>
+          ) : barcodeIssue ? (
+            <div className="rounded-2xl border border-slate-600 bg-slate-900 p-4 sm:p-5">
+              <div role="alert" className="flex items-start gap-3">
+                <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-amber-400/15 text-amber-300">
+                  <ScanLine size={22} aria-hidden="true" />
+                </span>
+                <div className="min-w-0">
+                  <h3 className="text-lg font-semibold text-white">{searchError}</h3>
+                  <p className="mt-1 text-sm leading-relaxed text-slate-300">
+                    {barcodeIssue === 'invalid' ? 'Le code doit contenir 8 à 14 chiffres.' : barcodeIssue === 'not-found' ? 'Aucun vinyle ne correspond à ce code.' : 'La recherche n’a pas abouti. Tu peux réessayer ou créer la fiche.'}
+                  </p>
+                  {barcodeIssue !== 'invalid' && <p className="mt-2 font-mono text-sm text-slate-400">{scannedBarcode}</p>}
+                </div>
+              </div>
+              <div className="mt-5 grid gap-2 sm:grid-cols-2">
+                {onAddFromBarcode && (
+                  <button type="button" className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-amber-400 px-4 py-2 font-semibold text-slate-950 hover:bg-amber-300" onClick={() => onAddFromBarcode(barcodeIssue === 'invalid' ? null : scannedBarcode)}>
+                    <Plus size={19} aria-hidden="true" /> Créer la fiche
+                  </button>
+                )}
+                <button type="button" className="min-h-11 rounded-xl border border-slate-600 px-4 py-2 text-sm font-medium text-slate-100 hover:bg-slate-800" onClick={() => {
+                  if (barcodeIssue === 'unavailable' && scannedBarcode) {
+                    lookupBarcode(scannedBarcode);
+                  } else {
+                    setScannedBarcode(null);
+                    resetSearch();
+                  }
+                }}>
+                  {barcodeIssue === 'unavailable' ? 'Réessayer la recherche' : 'Scanner à nouveau'}
+                </button>
+              </div>
+            </div>
           ) : isLoadingInitialRelease ? (
             <div className="flex flex-col items-center justify-center py-12 gap-3">
               <Loader2 className="w-8 h-8 text-amber-500 animate-spin" />
@@ -520,21 +551,14 @@ export function ScanVinylModal({
               )}
               <UnifiedScanMode
                 key={scanKey}
-                onBarcodeSubmit={handleBarcodeSubmit}
-                onBarcodeDetected={handleBarcodeDetected}
+                onBarcodeSubmit={lookupBarcode}
+                onBarcodeDetected={lookupBarcode}
                 onCancel={onClose}
-                onOpenManualSearch={onOpenManualSearch}
-                onRetry={resetSearch}
                 isSearching={isSearching}
                 searchResults={searchResults}
                 onSelectResult={handleSelectResult}
                 error={searchError}
               />
-              {catalogueBeta && scannedBarcode && searchError && !isSearching && onAddFromBarcode && (
-                <button type="button" onClick={() => onAddFromBarcode(scannedBarcode)} className="w-full rounded-xl bg-amber-700 py-3 font-medium text-white hover:bg-amber-600">
-                  Saisir ce disque
-                </button>
-              )}
             </div>
           )}
         </div>
